@@ -1,5 +1,5 @@
-
 import React, { useState, useEffect } from 'react';
+import { X } from 'lucide-react';
 import { Language, Category, Template } from '../types';
 
 interface CreateTemplateModalProps {
@@ -11,13 +11,12 @@ interface CreateTemplateModalProps {
   templateToEdit?: Template | null;
 }
 
-const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({ 
-  isOpen, 
-  onClose, 
-  onSave, 
-  language, 
+const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
+  isOpen,
+  onClose,
+  onSave,
   existingCategories,
-  templateToEdit
+  templateToEdit,
 }) => {
   const [step, setStep] = useState(1);
   const [isCustomCategory, setIsCustomCategory] = useState(false);
@@ -26,12 +25,11 @@ const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
     titleAr: '',
     contentEn: '',
     contentAr: '',
-    category: Category.Greetings as string,
+    category: Category.Global as string,
     customCategory: '',
-    tags: ''
+    tags: '',
   });
 
-  // Populate form if editing
   useEffect(() => {
     if (templateToEdit && isOpen) {
       setFormData({
@@ -41,20 +39,19 @@ const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
         contentAr: templateToEdit.content.ar,
         category: templateToEdit.category,
         customCategory: '',
-        tags: templateToEdit.tags.join(', ')
+        tags: templateToEdit.tags.join(', '),
       });
       setIsCustomCategory(false);
       setStep(1);
     } else if (!templateToEdit && isOpen) {
-      // Reset for new template
       setFormData({
         titleEn: '',
         titleAr: '',
         contentEn: '',
         contentAr: '',
-        category: Category.Greetings as string,
+        category: Category.Global as string,
         customCategory: '',
-        tags: ''
+        tags: '',
       });
       setIsCustomCategory(false);
       setStep(1);
@@ -67,10 +64,10 @@ const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
   const handleNext = () => {
     if (step === 1) {
-      if (!formData.titleAr) return;
+      if (!formData.titleAr.trim()) return;
       if (isCustomCategory && !formData.customCategory.trim()) return;
     }
-    if (step === 2 && !formData.contentAr) return;
+    if (step === 2 && !formData.contentAr.trim()) return;
     if (step < totalSteps) setStep(step + 1);
   };
 
@@ -80,7 +77,7 @@ const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.titleAr || !formData.contentAr || !formData.tags.trim()) return;
+    if (!formData.titleAr.trim() || !formData.contentAr.trim() || !formData.tags.trim()) return;
 
     const finalCategory = isCustomCategory ? formData.customCategory.trim() : formData.category;
 
@@ -88,14 +85,17 @@ const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
       id: templateToEdit ? templateToEdit.id : `custom_${Date.now()}`,
       category: finalCategory,
       title: {
-        en: formData.titleEn.trim() || formData.titleAr,
-        ar: formData.titleAr
+        en: formData.titleEn.trim() || formData.titleAr.trim(),
+        ar: formData.titleAr.trim(),
       },
       content: {
-        en: formData.contentEn.trim() || formData.contentAr,
-        ar: formData.contentAr
+        en: formData.contentEn.trim() || formData.contentAr.trim(),
+        ar: formData.contentAr.trim(),
       },
-      tags: formData.tags.split(',').map(tag => tag.trim()).filter(Boolean)
+      tags: formData.tags
+        .split(',')
+        .map(tag => tag.trim())
+        .filter(Boolean),
     };
 
     onSave(newTemplate);
@@ -104,114 +104,136 @@ const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
   const getCategoryLabel = (cat: string) => {
     const labels: Record<string, string> = {
-      [Category.Greetings]: 'الترحيب',
-      [Category.Query]: 'الاستفسارات',
-      [Category.Technical]: 'الدعم التقني',
-      [Category.SIM]: 'الشرائح والخدمات',
-      [Category.Roaming]: 'التجوال',
-      [Category.Closing]: 'الخاتمة'
+      [Category.Global]: 'العامة (Global)',
+      [Category.Tickets]: 'التذاكر (Tickets)',
+      Custom: 'مخصص',
     };
     return labels[cat] || cat;
   };
 
   const canGoNext = () => {
     if (step === 1) {
-        const titleValid = formData.titleAr.trim().length > 0;
-        const catValid = isCustomCategory ? formData.customCategory.trim().length > 0 : true;
-        return titleValid && catValid;
+      const titleValid = formData.titleAr.trim().length > 0;
+      const catValid = isCustomCategory ? formData.customCategory.trim().length > 0 : true;
+      return titleValid && catValid;
     }
     if (step === 2) return formData.contentAr.trim().length > 0;
     if (step === 3) return formData.tags.trim().length > 0;
     return false;
   };
 
+  const inputClass =
+    'w-full py-3 px-4 rounded-[18px] bg-[var(--oneui-fill)] text-[var(--oneui-text)] placeholder:text-[var(--oneui-text-tertiary)] focus:ring-2 focus:ring-[var(--oneui-blue)]/40 outline-none transition-all text-sm';
+
   return (
-    <div className="fixed inset-0 z-[100] flex items-end md:items-center justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-t-3xl md:rounded-3xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-in slide-in-from-bottom md:zoom-in-95 duration-300">
-        
-        <div className="p-5 md:p-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+    <div
+      className="fixed inset-0 z-[200] flex items-end md:items-center justify-center p-2.5 md:p-4 bg-black/45 backdrop-blur-[4px] fade-modal-backdrop"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-xl rounded-[28px] bg-[var(--oneui-elevated)] oneui-dock overflow-hidden fade-modal-panel"
+        onClick={e => e.stopPropagation()}
+      >
+        {/* One UI Drag Handle */}
+        <div className="md:hidden w-10 h-1 bg-[var(--oneui-text-tertiary)]/50 rounded-full mx-auto mt-3" />
+
+        <div className="px-6 pt-5 pb-3">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-black text-slate-900 dark:text-white">
-              {templateToEdit ? 'تعديل القالب' : 'إضافة قالب جديد'}
+            <h2 className="text-[19px] font-bold text-[var(--oneui-text)]">
+              {templateToEdit ? 'تعديل القالب' : 'قالب جديد'}
             </h2>
-            <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+            <button
+              onClick={onClose}
+              className="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--oneui-fill)] text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)] transition-colors cursor-pointer"
+              aria-label="إغلاق"
+            >
+              <X className="w-4 h-4" strokeWidth={2.25} />
             </button>
           </div>
-          
+
           <div className="flex items-center gap-2">
-            {[1, 2, 3].map((s) => (
-              <div key={s} className="flex-1 flex items-center gap-2">
-                <div className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${step >= s ? 'bg-blue-600' : 'bg-slate-200 dark:bg-slate-800'}`}></div>
-              </div>
+            {[1, 2, 3].map(s => (
+              <div
+                key={s}
+                className={`h-1.5 flex-1 rounded-full transition-colors duration-200 ${
+                  step >= s ? 'bg-[var(--oneui-blue)]' : 'bg-[var(--oneui-fill)]'
+                }`}
+              />
             ))}
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 md:p-6 space-y-6">
-          
+        <form onSubmit={handleSubmit} className="px-6 pb-6 pt-2 space-y-5">
           {step === 1 && (
-            <div className="space-y-4 animate-in slide-in-from-left-4 duration-300">
+            <div key="step-1" className="space-y-4 fade-in">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">الفئة</label>
+                <label className="block text-xs font-medium text-[var(--oneui-text-secondary)] px-1">
+                  الفئة
+                </label>
                 <select
-                  value={isCustomCategory ? "custom" : formData.category}
-                  onChange={(e) => {
+                  value={isCustomCategory ? 'custom' : formData.category}
+                  onChange={e => {
                     const val = e.target.value;
-                    if (val === "custom") {
+                    if (val === 'custom') {
                       setIsCustomCategory(true);
                     } else {
                       setIsCustomCategory(false);
                       setFormData(prev => ({ ...prev, category: val }));
                     }
                   }}
-                  className="w-full py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-semibold"
+                  className={inputClass}
                 >
                   {existingCategories.map(cat => (
-                    <option key={cat} value={cat}>{getCategoryLabel(cat)}</option>
+                    <option key={cat} value={cat}>
+                      {getCategoryLabel(cat)}
+                    </option>
                   ))}
-                  <option value="custom" className="text-blue-600 font-bold">+ إضافة فئة جديدة...</option>
+                  <option value="custom">+ إضافة فئة جديدة...</option>
                 </select>
               </div>
 
               {isCustomCategory && (
-                <div className="space-y-1.5 animate-in zoom-in-95 duration-200">
-                  <label className="text-xs font-bold text-blue-500 dark:text-blue-400 uppercase tracking-widest">اسم الفئة الجديدة *</label>
+                <div className="space-y-1.5 fade-in">
+                  <label className="block text-xs font-medium text-[var(--oneui-blue)] px-1">
+                    اسم الفئة الجديدة *
+                  </label>
                   <input
                     required
                     type="text"
                     value={formData.customCategory}
-                    onChange={(e) => setFormData(prev => ({ ...prev, customCategory: e.target.value }))}
+                    onChange={e => setFormData(prev => ({ ...prev, customCategory: e.target.value }))}
                     placeholder="مثلاً: باقات كاس العالم"
-                    className="w-full py-3 px-4 rounded-xl border-2 border-blue-500/30 dark:border-blue-500/20 bg-blue-50/30 dark:bg-blue-900/10 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-medium"
+                    className={inputClass}
                   />
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">عنوان القالب (بالعربي) *</label>
+                  <label className="block text-xs font-medium text-[var(--oneui-text-secondary)] px-1">
+                    عنوان القالب (بالعربي) *
+                  </label>
                   <input
                     required
                     dir="rtl"
                     type="text"
                     value={formData.titleAr}
-                    onChange={(e) => setFormData(prev => ({ ...prev, titleAr: e.target.value }))}
+                    onChange={e => setFormData(prev => ({ ...prev, titleAr: e.target.value }))}
                     placeholder="مثلاً: تحية افتتاحية"
-                    className="w-full py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-medium"
+                    className={inputClass}
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Template Title (EN) - اختياري</label>
+                  <label className="block text-xs font-medium text-[var(--oneui-text-secondary)] px-1">
+                    العنوان بالإنجليزية (اختياري)
+                  </label>
                   <input
                     dir="ltr"
                     type="text"
                     value={formData.titleEn}
-                    onChange={(e) => setFormData(prev => ({ ...prev, titleEn: e.target.value }))}
+                    onChange={e => setFormData(prev => ({ ...prev, titleEn: e.target.value }))}
                     placeholder="e.g. Opening Greeting"
-                    className="w-full py-3 px-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-medium"
+                    className={inputClass}
                   />
                 </div>
               </div>
@@ -219,67 +241,81 @@ const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
           )}
 
           {step === 2 && (
-            <div className="space-y-4 animate-in slide-in-from-left-4 duration-300">
+            <div key="step-2" className="space-y-3.5 fade-in">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">نص الرد (بالعربي) *</label>
+                <label className="block text-xs font-medium text-[var(--oneui-text-secondary)] px-1">
+                  نص الرد (بالعربي) *
+                </label>
                 <textarea
                   required
                   dir="rtl"
                   rows={4}
                   value={formData.contentAr}
-                  onChange={(e) => setFormData(prev => ({ ...prev, contentAr: e.target.value }))}
+                  onChange={e => setFormData(prev => ({ ...prev, contentAr: e.target.value }))}
                   placeholder="اكتب نص الرد هنا..."
-                  className="w-full py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-medium resize-none"
+                  className={`${inputClass} resize-none leading-relaxed`}
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Response Text (EN) - اختياري</label>
+                <label className="block text-xs font-medium text-[var(--oneui-text-secondary)] px-1">
+                  نص الرد بالإنجليزية (اختياري)
+                </label>
                 <textarea
                   dir="ltr"
                   rows={3}
                   value={formData.contentEn}
-                  onChange={(e) => setFormData(prev => ({ ...prev, contentEn: e.target.value }))}
+                  onChange={e => setFormData(prev => ({ ...prev, contentEn: e.target.value }))}
                   placeholder="Type English response here..."
-                  className="w-full py-3 px-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-medium resize-none"
+                  className={`${inputClass} resize-none leading-relaxed`}
                 />
               </div>
             </div>
           )}
 
           {step === 3 && (
-            <div className="space-y-5 animate-in slide-in-from-left-4 duration-300">
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">الوسوم / Tags *</label>
-                <input
-                  required
-                  type="text"
-                  value={formData.tags}
-                  onChange={(e) => setFormData(prev => ({ ...prev, tags: e.target.value }))}
-                  placeholder="مثال: تحية، ترحيب، عملاء"
-                  className="w-full py-4 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-medium text-lg"
-                />
-              </div>
+            <div key="step-3" className="space-y-1.5 fade-in">
+              <label className="block text-xs font-medium text-[var(--oneui-text-secondary)] px-1">
+                الوسوم (مفصولة بفاصلة) *
+              </label>
+              <input
+                required
+                type="text"
+                value={formData.tags}
+                onChange={e => setFormData(prev => ({ ...prev, tags: e.target.value }))}
+                placeholder="مثال: تحية, ترحيب, عملاء"
+                className={inputClass}
+              />
             </div>
           )}
 
-          <div className="flex gap-3 pt-2 pb-4 md:pb-0">
-            {step > 1 && (
+          <div className="grid grid-cols-2 gap-2.5 pt-1">
+            {step > 1 ? (
               <button
                 type="button"
                 onClick={handleBack}
-                className="flex-1 py-4 px-6 rounded-2xl font-bold text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all active:scale-95"
+                className="h-11.5 rounded-full font-semibold text-sm text-[var(--oneui-text)] bg-[var(--oneui-fill)] hover:bg-[var(--oneui-fill-hover)] transition-colors cursor-pointer"
               >
                 السابق
               </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onClose}
+                className="h-11.5 rounded-full font-semibold text-sm text-[var(--oneui-text)] bg-[var(--oneui-fill)] hover:bg-[var(--oneui-fill-hover)] transition-colors cursor-pointer"
+              >
+                إلغاء
+              </button>
             )}
-            
+
             {step < totalSteps ? (
               <button
                 type="button"
                 onClick={handleNext}
                 disabled={!canGoNext()}
-                className={`flex-[2] py-4 px-6 rounded-2xl font-bold text-white transition-all active:scale-95 ${
-                  canGoNext() ? 'bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-500/20' : 'bg-slate-300 dark:bg-slate-700 cursor-not-allowed'
+                className={`h-11.5 rounded-full font-semibold text-sm transition-all ${
+                  canGoNext()
+                    ? 'bg-[var(--oneui-blue)] hover:bg-[var(--oneui-blue-hover)] text-[var(--oneui-on-blue)] cursor-pointer active:scale-[0.98]'
+                    : 'bg-[var(--oneui-fill)] text-[var(--oneui-text-tertiary)] cursor-not-allowed'
                 }`}
               >
                 التالي
@@ -288,11 +324,13 @@ const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
               <button
                 type="submit"
                 disabled={!canGoNext()}
-                className={`flex-[2] py-4 px-6 rounded-2xl font-bold text-white transition-all active:scale-95 ${
-                  canGoNext() ? 'bg-green-600 hover:bg-green-700 shadow-lg shadow-green-500/20' : 'bg-slate-300 dark:bg-slate-700 cursor-not-allowed'
+                className={`h-11.5 rounded-full font-semibold text-sm transition-all ${
+                  canGoNext()
+                    ? 'bg-[var(--oneui-blue)] hover:bg-[var(--oneui-blue-hover)] text-[var(--oneui-on-blue)] cursor-pointer active:scale-[0.98]'
+                    : 'bg-[var(--oneui-fill)] text-[var(--oneui-text-tertiary)] cursor-not-allowed'
                 }`}
               >
-                {templateToEdit ? 'تعديل وحفظ' : 'حفظ القالب'}
+                {templateToEdit ? 'حفظ التعديلات' : 'حفظ القالب'}
               </button>
             )}
           </div>

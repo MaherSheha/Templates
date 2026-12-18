@@ -1,13 +1,38 @@
-
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { Language, Category, Template } from './types';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import {
+  LayoutGrid,
+  Link2,
+  HelpCircle,
+  Smartphone,
+  Download,
+  Upload,
+  Plus,
+  Search,
+  Sun,
+  Moon,
+  ChevronUp,
+  SlidersHorizontal,
+  ArrowUpDown,
+  ArrowDownAZ,
+  ArrowUpZA,
+  X,
+  CheckCircle2,
+  AlertCircle,
+  StickyNote,
+  Wrench,
+  ShieldAlert,
+} from 'lucide-react';
+import { Language, Category, Template, Note } from './types';
 import { TEMPLATES } from './constants';
 import TemplateCard from './components/TemplateCard';
 import CreateTemplateModal from './components/CreateTemplateModal';
 import PhoneProcessorModal from './components/PhoneProcessorModal';
 import GuidePage from './components/GuidePage';
+import ImportantLinksPage from './components/ImportantLinksPage';
+import NotesPage from './components/NotesPage';
+import NoteEditorModal from './components/NoteEditorModal';
+import TroubleshootingPage from './components/TroubleshootingPage';
 
-// Enhanced Storage Utility
 const storage = {
   get: <T,>(key: string, defaultValue: T): T => {
     try {
@@ -19,18 +44,18 @@ const storage = {
       return defaultValue;
     }
   },
-  set: (key: string, value: any) => {
+  set: (key: string, value: unknown) => {
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch (e) {
       console.error(`Error saving ${key} to storage:`, e);
     }
-  }
+  },
 };
 
 const App: React.FC = () => {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    return storage.get('theme', 'dark');
+    return storage.get('theme', 'light');
   });
 
   const isDark = theme === 'dark';
@@ -39,17 +64,57 @@ const App: React.FC = () => {
     return storage.get<Template[]>('custom_templates', []);
   });
 
+  const [notes, setNotes] = useState<Note[]>(() => {
+    return storage.get<Note[]>('user_notes', []);
+  });
+
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [isToastFading, setIsToastFading] = useState(false);
+  const toastFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastRemoveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const backupFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const backupRemoveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const language: Language = 'ar';
   const [activeCategory, setActiveCategory] = useState<string | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [noteSearchQuery, setNoteSearchQuery] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+  const [editingNote, setEditingNote] = useState<Note | null>(null);
+  const [pendingDeleteNote, setPendingDeleteNote] = useState<Note | null>(null);
   const [isPhoneModalOpen, setIsPhoneModalOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [currentView, setCurrentView] = useState<'templates' | 'guide'>('templates');
+  const [currentView, setCurrentView] = useState<'templates' | 'notes' | 'troubleshooting' | 'guide' | 'links'>('templates');
+  const [sortBy, setSortBy] = useState<'id' | 'az' | 'za'>('id');
+  const [showBackupReminder, setShowBackupReminder] = useState(true);
+  const [isBackupReminderFading, setIsBackupReminderFading] = useState(false);
 
-  // Handle Scroll to top visibility
+  useEffect(() => {
+    backupFadeTimerRef.current = setTimeout(() => {
+      setIsBackupReminderFading(true);
+    }, 3000);
+    backupRemoveTimerRef.current = setTimeout(() => {
+      setShowBackupReminder(false);
+    }, 3500);
+    return () => {
+      if (backupFadeTimerRef.current) clearTimeout(backupFadeTimerRef.current);
+      if (backupRemoveTimerRef.current) clearTimeout(backupRemoveTimerRef.current);
+      if (toastFadeTimerRef.current) clearTimeout(toastFadeTimerRef.current);
+      if (toastRemoveTimerRef.current) clearTimeout(toastRemoveTimerRef.current);
+    };
+  }, []);
+
+  const dismissBackupReminder = () => {
+    if (backupFadeTimerRef.current) clearTimeout(backupFadeTimerRef.current);
+    if (backupRemoveTimerRef.current) clearTimeout(backupRemoveTimerRef.current);
+    setIsBackupReminderFading(true);
+    backupRemoveTimerRef.current = setTimeout(() => {
+      setShowBackupReminder(false);
+    }, 350);
+  };
+
   useEffect(() => {
     const handleScroll = () => {
       setShowScrollTop(window.scrollY > 400);
@@ -58,7 +123,6 @@ const App: React.FC = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Set RTL and Theme
   useEffect(() => {
     document.documentElement.dir = 'rtl';
     document.documentElement.lang = 'ar';
@@ -73,10 +137,13 @@ const App: React.FC = () => {
     }
   }, [theme]);
 
-  // Sync custom templates to storage whenever they change
   useEffect(() => {
     storage.set('custom_templates', customTemplates);
   }, [customTemplates]);
+
+  useEffect(() => {
+    storage.set('user_notes', notes);
+  }, [notes]);
 
   const allTemplates = useMemo(() => [...TEMPLATES, ...customTemplates], [customTemplates]);
 
@@ -87,43 +154,81 @@ const App: React.FC = () => {
   }, [allTemplates]);
 
   const filteredTemplates = useMemo(() => {
-    return allTemplates.filter(t => {
+    const q = searchQuery.toLowerCase();
+    const filtered = allTemplates.filter(t => {
       const matchesCategory = activeCategory === 'All' || t.category === activeCategory;
-      const matchesSearch = t.title[language].toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          t.content[language].toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          t.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
+      const matchesSearch =
+        t.title.ar.toLowerCase().includes(q) ||
+        (t.title.en && t.title.en.toLowerCase().includes(q)) ||
+        t.content.ar.toLowerCase().includes(q) ||
+        (t.content.en && t.content.en.toLowerCase().includes(q)) ||
+        t.tags.some(tag => tag.toLowerCase().includes(q));
       return matchesCategory && matchesSearch;
     });
-  }, [allTemplates, activeCategory, searchQuery, language]);
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'id') {
+        return a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' });
+      } else if (sortBy === 'az') {
+        return a.title.ar.localeCompare(b.title.ar, 'ar');
+      } else {
+        return b.title.ar.localeCompare(a.title.ar, 'ar');
+      }
+    });
+  }, [allTemplates, activeCategory, searchQuery, sortBy]);
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+    if (toastFadeTimerRef.current) clearTimeout(toastFadeTimerRef.current);
+    if (toastRemoveTimerRef.current) clearTimeout(toastRemoveTimerRef.current);
+    setIsToastFading(false);
     setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
+    toastFadeTimerRef.current = setTimeout(() => {
+      setIsToastFading(true);
+    }, 2300);
+    toastRemoveTimerRef.current = setTimeout(() => {
+      setToast(null);
+      setIsToastFading(false);
+    }, 2700);
   };
 
-  const toggleTheme = () => setTheme(prev => prev === 'light' ? 'dark' : 'light');
+  const toggleTheme = () => setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
+
+  const toggleSort = () => {
+    setSortBy(prev => {
+      if (prev === 'id') return 'az';
+      if (prev === 'az') return 'za';
+      return 'id';
+    });
+  };
+
+  const toggleCategory = () => {
+    const allCats = ['All', ...categories];
+    const currentIndex = allCats.indexOf(activeCategory);
+    const nextIndex = (currentIndex + 1) % allCats.length;
+    setActiveCategory(allCats[nextIndex]);
+  };
 
   const handleSaveTemplate = (template: Template) => {
     if (editingTemplate) {
-      const updated = customTemplates.map(t => t.id === template.id ? template : t);
+      const updated = customTemplates.map(t => (t.id === template.id ? template : t));
       setCustomTemplates(updated);
-      showToast('تم تحديث القالب ✅');
+      showToast('تم تحديث القالب بنجاح');
     } else {
       const updated = [template, ...customTemplates];
       setCustomTemplates(updated);
-      showToast('تم حفظ القالب بنجاح ✨');
+      showToast('تم حفظ القالب بنجاح');
     }
     setIsCreateModalOpen(false);
     setEditingTemplate(null);
   };
 
-  const handleDeleteTemplate = (id: string) => {
-    if (window.confirm('هل أنت متأكد من حذف هذا القالب؟ سيتم حذفه نهائياً.')) {
-      const updated = customTemplates.filter(t => t.id !== id);
-      setCustomTemplates(updated);
-      storage.set('custom_templates', updated); // Instant save
-      showToast('تم حذف القالب');
-    }
+  const confirmDeleteTemplate = () => {
+    if (!pendingDeleteId) return;
+    const updated = customTemplates.filter(t => t.id !== pendingDeleteId);
+    setCustomTemplates(updated);
+    storage.set('custom_templates', updated);
+    setPendingDeleteId(null);
+    showToast('تم حذف القالب');
   };
 
   const openEditModal = (template: Template) => {
@@ -131,15 +236,58 @@ const App: React.FC = () => {
     setIsCreateModalOpen(true);
   };
 
+  const handleSaveNote = (note: Note) => {
+    setNotes(prev => {
+      const updated = editingNote
+        ? prev.map(n => (n.id === note.id ? note : n))
+        : [note, ...prev];
+      storage.set('user_notes', updated);
+      return updated;
+    });
+    showToast(editingNote ? 'تم تحديث الملاحظة' : 'تم حفظ الملاحظة');
+    setIsNoteModalOpen(false);
+    setEditingNote(null);
+  };
+
+  const confirmDeleteNote = () => {
+    if (!pendingDeleteNote) return;
+    setNotes(prev => {
+      const updated = prev.filter(n => n.id !== pendingDeleteNote.id);
+      storage.set('user_notes', updated);
+      return updated;
+    });
+    setPendingDeleteNote(null);
+    showToast('تم حذف الملاحظة');
+  };
+
+  const handleTogglePinNote = (id: string) => {
+    setNotes(prev => {
+      const updated = prev.map(n => (n.id === id ? { ...n, pinned: !n.pinned } : n));
+      storage.set('user_notes', updated);
+      return updated;
+    });
+  };
+
+  const handleCopyNote = (note: Note) => {
+    const text = [note.title, note.content].filter(Boolean).join('\n');
+    navigator.clipboard.writeText(text);
+    showToast('تم نسخ الملاحظة');
+  };
+
   const handleExport = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(customTemplates));
+    const payload = { version: 2, templates: customTemplates, notes };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
     const downloadAnchorNode = document.createElement('a');
-    downloadAnchorNode.setAttribute("href", dataStr);
-    downloadAnchorNode.setAttribute("download", "قوالبي_الاحتياطية.json");
+    downloadAnchorNode.setAttribute('href', url);
+    downloadAnchorNode.setAttribute('download', 'قوالبي_وملاحظاتي.json');
     document.body.appendChild(downloadAnchorNode);
     downloadAnchorNode.click();
     downloadAnchorNode.remove();
-    showToast('تم تصدير النسخة الاحتياطية');
+    URL.revokeObjectURL(url);
+    showToast(`تم تصدير ${customTemplates.length} قالب و${notes.length} ملاحظة`);
   };
 
   const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -147,7 +295,7 @@ const App: React.FC = () => {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = e => {
       try {
         const imported = JSON.parse(e.target?.result as string);
         if (Array.isArray(imported)) {
@@ -158,14 +306,43 @@ const App: React.FC = () => {
             storage.set('custom_templates', merged);
             return merged;
           });
-          showToast('تم استيراد القوالب بنجاح! ✅');
+          showToast('تم استيراد القوالب بنجاح');
+        } else if (imported && typeof imported === 'object') {
+          let importedAny = false;
+          if (Array.isArray(imported.templates)) {
+            setCustomTemplates(prev => {
+              const existingIds = new Set(prev.map(t => t.id));
+              const news = imported.templates.filter((t: Template) => !existingIds.has(t.id));
+              const merged = [...news, ...prev];
+              storage.set('custom_templates', merged);
+              return merged;
+            });
+            importedAny = true;
+          }
+          if (Array.isArray(imported.notes)) {
+            setNotes(prev => {
+              const existingIds = new Set(prev.map(n => n.id));
+              const news = imported.notes.filter((n: Note) => !existingIds.has(n.id));
+              const merged = [...news, ...prev];
+              storage.set('user_notes', merged);
+              return merged;
+            });
+            importedAny = true;
+          }
+          if (importedAny) {
+            showToast('تم استيراد النسخة الاحتياطية بنجاح');
+          } else {
+            showToast('خطأ: الملف غير صالح', 'error');
+          }
+        } else {
+          showToast('خطأ: الملف غير صالح', 'error');
         }
-      } catch (err) {
+      } catch {
         showToast('خطأ: الملف غير صالح', 'error');
       }
     };
     reader.readAsText(file);
-    event.target.value = ''; // Reset input
+    event.target.value = '';
   };
 
   const scrollToTop = () => {
@@ -175,190 +352,486 @@ const App: React.FC = () => {
   const getCategoryLabel = (cat: string) => {
     if (cat === 'All') return 'كل الفئات';
     const labels: Record<string, string> = {
-      [Category.Greetings]: 'الترحيب',
-      [Category.Query]: 'الاستفسارات',
-      [Category.Technical]: 'الدعم التقني',
-      [Category.SIM]: 'الشرائح والخدمات',
-      [Category.Roaming]: 'التجوال',
-      [Category.Closing]: 'الخاتمة',
+      [Category.Global]: 'العامة (Global)',
+      [Category.Tickets]: 'التذاكر (Tickets)',
+      Custom: 'مخصص',
     };
     return labels[cat] || cat;
   };
 
+  const pendingDeleteTemplate = useMemo(
+    () => customTemplates.find(t => t.id === pendingDeleteId) ?? null,
+    [customTemplates, pendingDeleteId]
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0f172a] text-slate-900 dark:text-slate-100 transition-colors duration-300 flex flex-col font-['Noto_Sans_Arabic'] pb-24 md:pb-32">
-      
-      {/* Toast Notification */}
-      {toast && (
-        <div className={`fixed top-20 left-1/2 -translate-x-1/2 z-[100] px-6 py-3 rounded-2xl shadow-2xl font-bold animate-in slide-in-from-top-4 duration-300 ${
-          toast.type === 'success' ? 'bg-green-600 text-white' : 'bg-red-600 text-white'
-        }`}>
-          {toast.message}
+    <div className="min-h-screen flex flex-col bg-[var(--oneui-bg)] text-[var(--oneui-text)] transition-colors duration-200 pb-26 md:pb-30">
+      {/* Backup Reminder Popup (shown on every visit or reload) */}
+      {showBackupReminder && (
+        <div
+          role="alert"
+          className={`fixed top-3 left-1/2 -translate-x-1/2 z-[190] w-[calc(100%-24px)] max-w-xl oneui-dock rounded-[24px] p-3 md:px-4 md:py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 fade-in transition-all duration-350 ease-out ${
+            isBackupReminderFading
+              ? 'opacity-0 -translate-y-2 pointer-events-none'
+              : 'opacity-100 translate-y-0'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 flex-1 min-w-0">
+            <div className="w-9 h-9 rounded-full bg-[var(--oneui-amber-tint)] text-[var(--oneui-amber)] flex items-center justify-center shrink-0">
+              <ShieldAlert className="w-[18px] h-[18px]" />
+            </div>
+            <div className="flex-1 min-w-0 text-right">
+              <p className="text-[13px] md:text-sm font-bold text-[var(--oneui-text)] leading-snug">
+                تذكير: احفظ نسخة احتياطية
+              </p>
+              <p className="text-[11px] md:text-xs text-[var(--oneui-text-secondary)] leading-snug">
+                صدّر بياناتك حتى لا تفقد الملاحظات أو القوالب.
+              </p>
+            </div>
+            <button
+              onClick={dismissBackupReminder}
+              className="sm:hidden w-8 h-8 rounded-full flex items-center justify-center text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)] hover:bg-[var(--oneui-fill)] shrink-0 active:scale-90 transition-all duration-200 cursor-pointer"
+              aria-label="إغلاق التنبيه"
+              title="إغلاق"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => {
+                handleExport();
+                dismissBackupReminder();
+              }}
+              className="flex-1 sm:flex-none h-9 px-4 rounded-full bg-[var(--oneui-blue)] hover:bg-[var(--oneui-blue-hover)] text-[var(--oneui-on-blue)] text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 transition-all duration-200 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 shrink-0" />
+              <span>نسخ احتياطي</span>
+            </button>
+            <button
+              onClick={dismissBackupReminder}
+              className="hidden sm:flex w-8 h-8 rounded-full items-center justify-center text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)] hover:bg-[var(--oneui-fill)] shrink-0 active:scale-90 transition-all duration-200 cursor-pointer"
+              aria-label="إغلاق التنبيه"
+              title="إغلاق"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 
-      {/* Navigation Header */}
-      <nav id="navbar" className="sticky top-0 z-[60] h-[64px] md:h-[72px] bg-white dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-800 px-4 flex items-center shadow-sm transition-colors duration-300">
-        <div className="max-w-6xl mx-auto w-full flex items-center justify-between">
-          <div className="flex items-center gap-2 md:gap-3">
-            <button 
+      {/* One UI 9 Now-Bar style Toast */}
+      {toast && (
+        <div
+          role="status"
+          className={`fixed top-[68px] md:top-[76px] left-1/2 -translate-x-1/2 z-[180] px-5 py-2.5 rounded-full oneui-dock flex items-center gap-2 text-[13px] font-medium whitespace-nowrap text-[var(--oneui-text)] fade-in transition-all duration-350 ease-out ${
+            isToastFading ? 'opacity-0 -translate-y-1.5 pointer-events-none' : 'opacity-100 translate-y-0'
+          }`}
+        >
+          {toast.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-[var(--oneui-green)]" />
+          ) : (
+            <AlertCircle className="w-4 h-4 shrink-0 text-[var(--oneui-red)]" />
+          )}
+          <span>{toast.message}</span>
+        </div>
+      )}
+
+      {/* Logo-Free Samsung One UI 9 Top Bar */}
+      <nav
+        id="navbar"
+        className="sticky top-0 z-[100] h-[58px] md:h-[64px] oneui-glass px-2.5 md:px-6 flex items-center transition-colors duration-200"
+      >
+        <div className="max-w-6xl mx-auto w-full flex items-center justify-center">
+          {/* Unified One UI Pill Bar */}
+          <div className="flex items-center p-1 rounded-full bg-[var(--oneui-fill)] max-w-full overflow-x-auto no-scrollbar gap-0.5">
+            <button
               onClick={() => setCurrentView('templates')}
-              className="w-10 h-10 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-2xl flex items-center justify-center text-white font-bold shadow-lg shadow-blue-500/20 text-xl active:scale-95 transition-transform"
+              className={`h-8.5 md:h-9 px-2.5 lg:px-3.5 rounded-full flex items-center gap-1.5 text-xs md:text-[13px] whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                currentView === 'templates'
+                  ? 'oneui-tab-active text-[var(--oneui-text)] font-semibold'
+                  : 'text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)] font-medium'
+              }`}
+              title="القوالب"
+              aria-label="القوالب"
             >
-              ق
-            </button>
-            <div className="hidden xs:block">
-              <h1 className="text-lg md:text-xl font-black bg-clip-text text-transparent bg-gradient-r from-blue-700 to-indigo-700 dark:from-blue-400 dark:to-indigo-400 cursor-pointer" onClick={() => setCurrentView('templates')}>
-                قوالب الدعم
-              </h1>
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-1.5 md:gap-3">
-            <button 
-                onClick={() => setCurrentView(prev => prev === 'guide' ? 'templates' : 'guide')}
-                className={`w-10 h-10 flex items-center justify-center rounded-2xl transition-all active:scale-95 font-black text-xl shadow-lg ${
-                  currentView === 'guide' 
-                    ? 'bg-blue-600 text-white shadow-blue-500/30' 
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 shadow-transparent'
-                }`}
-                title="دليل الاستخدام"
-            >
-                ?
+              <LayoutGrid className="w-[15px] h-[15px] shrink-0" />
+              <span className="hidden md:inline">القوالب</span>
             </button>
 
-            <button 
-                onClick={() => setIsPhoneModalOpen(true)}
-                className="flex items-center gap-2 px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 font-bold text-sm transition-all hover:bg-blue-100 dark:hover:bg-blue-900/40 active:scale-95 border border-blue-100 dark:border-transparent"
+            <button
+              onClick={() => setCurrentView(prev => (prev === 'notes' ? 'templates' : 'notes'))}
+              className={`h-8.5 md:h-9 px-2.5 lg:px-3.5 rounded-full flex items-center gap-1.5 text-xs md:text-[13px] whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                currentView === 'notes'
+                  ? 'oneui-tab-active text-[var(--oneui-text)] font-semibold'
+                  : 'text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)] font-medium'
+              }`}
+              title="الملاحظات"
+              aria-label="الملاحظات"
             >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-                <span className="hidden sm:inline">الأدوات</span>
+              <StickyNote className="w-[15px] h-[15px] shrink-0" />
+              <span className="hidden md:inline">الملاحظات</span>
             </button>
 
-            <div className="flex items-center gap-1 bg-slate-50 dark:bg-slate-800/50 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
-              <button onClick={handleExport} className="p-2 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors" title="تصدير نسخة احتياطية">
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-              </button>
-              <label className="p-2 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer" title="استيراد نسخة احتياطية">
-                <input type="file" accept=".json" onChange={handleImport} className="hidden" />
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
-              </label>
-            </div>
+            <button
+              onClick={() => setCurrentView(prev => (prev === 'troubleshooting' ? 'templates' : 'troubleshooting'))}
+              className={`h-8.5 md:h-9 px-2.5 lg:px-3.5 rounded-full flex items-center gap-1.5 text-xs md:text-[13px] whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                currentView === 'troubleshooting'
+                  ? 'oneui-tab-active text-[var(--oneui-text)] font-semibold'
+                  : 'text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)] font-medium'
+              }`}
+              title="استكشاف الأخطاء"
+              aria-label="استكشاف الأخطاء"
+            >
+              <Wrench className="w-[15px] h-[15px] shrink-0" />
+              <span className="hidden md:inline">الأعطال</span>
+            </button>
+
+            <button
+              onClick={() => setCurrentView(prev => (prev === 'links' ? 'templates' : 'links'))}
+              className={`h-8.5 md:h-9 px-2.5 lg:px-3.5 rounded-full flex items-center gap-1.5 text-xs md:text-[13px] whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                currentView === 'links'
+                  ? 'oneui-tab-active text-[var(--oneui-text)] font-semibold'
+                  : 'text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)] font-medium'
+              }`}
+              title="روابط هامة"
+              aria-label="روابط هامة"
+            >
+              <Link2 className="w-[15px] h-[15px] shrink-0" />
+              <span className="hidden md:inline">الروابط</span>
+            </button>
+
+            <button
+              onClick={() => setCurrentView(prev => (prev === 'guide' ? 'templates' : 'guide'))}
+              className={`h-8.5 md:h-9 px-2.5 lg:px-3.5 rounded-full flex items-center gap-1.5 text-xs md:text-[13px] whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                currentView === 'guide'
+                  ? 'oneui-tab-active text-[var(--oneui-text)] font-semibold'
+                  : 'text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)] font-medium'
+              }`}
+              title="دليل الاستخدام"
+              aria-label="دليل الاستخدام"
+            >
+              <HelpCircle className="w-[15px] h-[15px] shrink-0" />
+              <span className="hidden md:inline">الدليل</span>
+            </button>
+
+            <div className="w-px h-5 bg-[var(--oneui-divider)] mx-0.5 shrink-0" aria-hidden="true" />
+
+            <button
+              onClick={() => setIsPhoneModalOpen(true)}
+              className="h-8.5 md:h-9 px-2.5 lg:px-3.5 rounded-full flex items-center gap-1.5 text-xs md:text-[13px] font-medium text-[var(--oneui-blue)] hover:bg-[var(--oneui-blue-tint)] whitespace-nowrap shrink-0 transition-all active:scale-95 cursor-pointer"
+              title="معالج الأرقام"
+              aria-label="معالج الأرقام"
+            >
+              <Smartphone className="w-[15px] h-[15px] shrink-0" />
+              <span className="hidden lg:inline">الأرقام</span>
+            </button>
+
+            <button
+              onClick={handleExport}
+              className="h-8.5 md:h-9 w-8.5 md:w-9 flex items-center justify-center rounded-full text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)] hover:bg-[var(--oneui-card)]/70 shrink-0 transition-all active:scale-95 cursor-pointer"
+              title="تصدير نسخة احتياطية"
+              aria-label="تصدير نسخة احتياطية"
+            >
+              <Download className="w-[15px] h-[15px]" />
+            </button>
+
+            <label
+              className="h-8.5 md:h-9 w-8.5 md:w-9 flex items-center justify-center rounded-full text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)] hover:bg-[var(--oneui-card)]/70 shrink-0 transition-all active:scale-95 cursor-pointer"
+              title="استيراد نسخة احتياطية"
+              aria-label="استيراد نسخة احتياطية"
+            >
+              <input type="file" accept=".json" onChange={handleImport} className="hidden" />
+              <Upload className="w-[15px] h-[15px]" />
+            </label>
           </div>
         </div>
       </nav>
 
-      <main className="max-w-6xl mx-auto w-full px-3 md:px-8 pb-3 md:pb-8 flex flex-col">
-        {currentView === 'templates' ? (
-          <>
-            {/* Category Selector Bar */}
-            <div className="sticky top-[64px] md:top-[72px] z-50 bg-slate-50 dark:bg-[#0f172a] pt-0 pb-4 transition-colors duration-300">
-              <div className="relative group max-w-md pt-3">
-                <select
-                  value={activeCategory}
-                  onChange={(e) => setActiveCategory(e.target.value)}
-                  className="w-full h-12 pr-11 pl-4 rounded-2xl appearance-none bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-sm md:text-base focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all cursor-pointer shadow-sm"
-                >
-                  <option value="All">كل الفئات</option>
-                  {categories.map(cat => (
-                    <option key={cat} value={cat}>
-                      {getCategoryLabel(cat)}
-                    </option>
-                  ))}
-                </select>
-                <div className="absolute top-[calc(50%+6px)] -translate-y-1/2 right-4 text-slate-400 pointer-events-none group-focus-within:text-blue-500 transition-colors">
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 6h16M4 12h16m-7 6h7" />
-                  </svg>
+      {/* Main Content */}
+      <main className="max-w-6xl mx-auto w-full px-3 md:px-6 flex flex-col flex-1">
+        <div key={currentView} className="fade-view flex flex-col flex-1">
+          {currentView === 'templates' ? (
+            <>
+              {/* Sticky Category & Sort Bar (Pill Buttons, Fixed Size) */}
+              <div className="sticky top-[58px] md:top-[64px] z-[90] oneui-glass pt-2.5 pb-3.5 transition-colors duration-200">
+                <div className="flex flex-row items-center gap-2 md:gap-2.5">
+                  <button
+                    onClick={toggleCategory}
+                    className="h-11 md:h-11.5 flex-1 sm:flex-none sm:w-[220px] px-4 rounded-full oneui-card text-[var(--oneui-text)] font-medium text-xs md:text-[13px] flex items-center justify-center gap-2 hover:bg-[var(--oneui-card-hover)] active:scale-[0.97] transition-all duration-200 overflow-hidden cursor-pointer"
+                    title="تغيير الفئة"
+                  >
+                    <SlidersHorizontal className="w-4 h-4 text-[var(--oneui-blue)] shrink-0" />
+                    <span className="truncate whitespace-nowrap">
+                      {getCategoryLabel(activeCategory)}
+                    </span>
+                  </button>
+
+                  <button
+                    onClick={toggleSort}
+                    className="h-11 md:h-11.5 w-[96px] sm:w-[168px] px-3 rounded-full oneui-card text-[var(--oneui-text)] font-medium text-xs md:text-[13px] flex items-center justify-center gap-1.5 md:gap-2 hover:bg-[var(--oneui-card-hover)] active:scale-[0.97] transition-all duration-200 shrink-0 cursor-pointer"
+                    title="تغيير الترتيب"
+                  >
+                    <span className="text-[var(--oneui-blue)] shrink-0 flex items-center">
+                      {sortBy === 'id' ? (
+                        <ArrowUpDown className="w-4 h-4" />
+                      ) : sortBy === 'az' ? (
+                        <ArrowDownAZ className="w-4 h-4" />
+                      ) : (
+                        <ArrowUpZA className="w-4 h-4" />
+                      )}
+                    </span>
+                    <span className="hidden sm:inline whitespace-nowrap">
+                      {sortBy === 'id' ? 'الترتيب الافتراضي' : sortBy === 'az' ? 'من أ إلى ي' : 'من ي إلى أ'}
+                    </span>
+                    <span className="sm:hidden whitespace-nowrap">
+                      {sortBy === 'id' ? 'افتراضي' : sortBy === 'az' ? 'أ - ي' : 'ي - أ'}
+                    </span>
+                  </button>
+
+                  <span className="hidden md:inline text-xs font-medium text-[var(--oneui-text-secondary)] mr-auto tabular-nums whitespace-nowrap">
+                    {filteredTemplates.length} قالب
+                  </span>
                 </div>
               </div>
-            </div>
 
-            {/* Templates Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6 mt-2">
-              {filteredTemplates.length > 0 ? (
-                filteredTemplates.map(template => (
-                  <TemplateCard 
-                    key={template.id} 
-                    template={template} 
-                    language={language} 
-                    onDelete={customTemplates.some(ct => ct.id === template.id) ? () => handleDeleteTemplate(template.id) : undefined}
-                    onEdit={customTemplates.some(ct => ct.id === template.id) ? () => openEditModal(template) : undefined}
-                  />
-                ))
-              ) : (
-                <div className="col-span-full py-24 text-center bg-white dark:bg-slate-900/50 rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 shadow-sm">
-                  <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-50 dark:bg-slate-800 text-slate-300 mb-4">
-                     <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+              {/* Templates Grid: 2 mobile, 3 tablet, 4 desktop */}
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 mt-0.5">
+                {filteredTemplates.length > 0 ? (
+                  filteredTemplates.map(template => (
+                    <TemplateCard
+                      key={template.id}
+                      template={template}
+                      language={language}
+                      onDelete={
+                        customTemplates.some(ct => ct.id === template.id)
+                          ? () => setPendingDeleteId(template.id)
+                          : undefined
+                      }
+                      onEdit={
+                        customTemplates.some(ct => ct.id === template.id)
+                          ? () => openEditModal(template)
+                          : undefined
+                      }
+                    />
+                  ))
+                ) : (
+                  <div className="col-span-full py-20 px-6 text-center oneui-card rounded-[28px] fade-in">
+                    <div className="inline-flex items-center justify-center w-13 h-13 rounded-full bg-[var(--oneui-fill)] text-[var(--oneui-text-secondary)] mb-3">
+                      <Search className="w-5 h-5" />
+                    </div>
+                    <p className="text-[var(--oneui-text)] text-base font-semibold mb-1">
+                      لا توجد قوالب مطابقة
+                    </p>
+                    <p className="text-[var(--oneui-text-secondary)] text-sm">
+                      جرّب تعديل كلمة البحث أو تغيير الفئة المحددة.
+                    </p>
                   </div>
-                  <p className="text-slate-400 text-lg font-medium">لا توجد قوالب تطابق بحثك</p>
-                </div>
-              )}
-            </div>
-          </>
-        ) : (
-          <GuidePage onBack={() => setCurrentView('templates')} />
-        )}
+                )}
+              </div>
+            </>
+          ) : currentView === 'notes' ? (
+            <NotesPage
+              notes={notes}
+              searchQuery={noteSearchQuery}
+              onBack={() => setCurrentView('templates')}
+              onAddNote={() => {
+                setEditingNote(null);
+                setIsNoteModalOpen(true);
+              }}
+              onEditNote={note => {
+                setEditingNote(note);
+                setIsNoteModalOpen(true);
+              }}
+              onDeleteNote={note => setPendingDeleteNote(note)}
+              onTogglePin={handleTogglePinNote}
+              onCopyNote={handleCopyNote}
+            />
+          ) : currentView === 'troubleshooting' ? (
+            <TroubleshootingPage onBack={() => setCurrentView('templates')} />
+          ) : currentView === 'guide' ? (
+            <GuidePage onBack={() => setCurrentView('templates')} />
+          ) : (
+            <ImportantLinksPage onBack={() => setCurrentView('templates')} />
+          )}
+        </div>
       </main>
 
-      {/* Move to Top Button */}
-      <button 
+      {/* Scroll to Top One UI Floating Circle */}
+      <button
         onClick={scrollToTop}
-        className={`fixed left-6 bottom-[100px] md:bottom-[120px] z-[80] w-14 h-14 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xl flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 active:scale-90 ${
-          showScrollTop ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10 pointer-events-none'
+        className={`fixed left-4 md:left-6 bottom-[88px] md:bottom-[96px] z-[120] w-12 h-12 rounded-full oneui-dock flex items-center justify-center text-[var(--oneui-blue)] transition-all duration-300 ease-out active:scale-90 cursor-pointer ${
+          showScrollTop ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
         }`}
         aria-label="العودة للأعلى"
+        title="العودة للأعلى"
       >
-        <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 15l7-7 7 7" />
-        </svg>
+        <ChevronUp className="w-5 h-5" strokeWidth={2.25} />
       </button>
 
-      {/* Fixed Action Bar at the Bottom */}
-      <div className="fixed bottom-0 inset-x-0 z-[70] px-4 pb-6 md:pb-8">
-        <div className="max-w-2xl mx-auto bg-white/95 dark:bg-slate-800/90 backdrop-blur-xl border border-slate-200 dark:border-slate-700 rounded-3xl p-2 shadow-2xl flex items-center gap-2 transition-colors duration-300">
-          <button onClick={() => { setEditingTemplate(null); setIsCreateModalOpen(true); }} className="w-12 h-12 flex items-center justify-center shrink-0 bg-blue-600 text-white rounded-2xl shadow-lg shadow-blue-500/30 hover:bg-blue-700 transition-all active:scale-90" aria-label="إضافة قالب">
-            <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M12 4v16m8-8H4" /></svg>
-          </button>
-          
-          <div className="relative flex-1">
-            <input 
-              type="text" 
-              value={searchQuery} 
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                if (currentView !== 'templates') setCurrentView('templates');
-              }} 
-              placeholder="بحث سريع..." 
-              className="w-full h-12 pr-10 pl-4 rounded-2xl border-0 bg-slate-100 dark:bg-slate-900/50 text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-blue-500/50 outline-none font-medium text-sm transition-all" 
-            />
-            <div className="absolute top-1/2 -translate-y-1/2 right-3 text-slate-400">
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+      {/* One UI 9 Now-Bar Floating Bottom Dock (Templates & Notes) */}
+      {(currentView === 'templates' || currentView === 'notes') && (
+        <div className="fixed bottom-0 inset-x-0 z-[110] px-3 md:px-4 pb-4 md:pb-6 pointer-events-none fade-in">
+          <div className="max-w-lg mx-auto pointer-events-auto oneui-dock rounded-full p-1.5 flex items-center gap-2 transition-colors duration-200">
+            {/* Circular One UI Blue Add Button */}
+            <button
+              onClick={() => {
+                if (currentView === 'notes') {
+                  setEditingNote(null);
+                  setIsNoteModalOpen(true);
+                } else {
+                  setEditingTemplate(null);
+                  setIsCreateModalOpen(true);
+                }
+              }}
+              className="w-11 h-11 flex items-center justify-center shrink-0 rounded-full bg-[var(--oneui-blue)] hover:bg-[var(--oneui-blue-hover)] text-[var(--oneui-on-blue)] transition-all active:scale-90 cursor-pointer"
+              aria-label={currentView === 'notes' ? 'إضافة ملاحظة جديدة' : 'إضافة قالب جديد'}
+              title={currentView === 'notes' ? 'إضافة ملاحظة جديدة' : 'إضافة قالب جديد'}
+            >
+              <Plus className="w-5 h-5" strokeWidth={2.25} />
+            </button>
+
+            {/* Recessed Pill Search Input */}
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-[var(--oneui-text-secondary)] absolute top-1/2 -translate-y-1/2 right-3.5 pointer-events-none" />
+              <input
+                type="text"
+                value={currentView === 'notes' ? noteSearchQuery : searchQuery}
+                onChange={e =>
+                  currentView === 'notes'
+                    ? setNoteSearchQuery(e.target.value)
+                    : setSearchQuery(e.target.value)
+                }
+                placeholder={currentView === 'notes' ? 'بحث في الملاحظات' : 'بحث في القوالب'}
+                className="w-full h-11 pr-10 pl-9 rounded-full bg-[var(--oneui-fill)] text-[var(--oneui-text)] placeholder:text-[var(--oneui-text-secondary)] focus:outline-none focus:ring-2 focus:ring-[var(--oneui-blue)]/40 text-sm transition-all"
+              />
+              {(currentView === 'notes' ? noteSearchQuery : searchQuery) && (
+                <button
+                  onClick={() =>
+                    currentView === 'notes' ? setNoteSearchQuery('') : setSearchQuery('')
+                  }
+                  className="absolute top-1/2 -translate-y-1/2 left-2.5 w-5.5 h-5.5 rounded-full flex items-center justify-center bg-[var(--oneui-text-tertiary)] text-[var(--oneui-card)] cursor-pointer"
+                  aria-label="مسح البحث"
+                >
+                  <X className="w-3 h-3" strokeWidth={2.5} />
+                </button>
+              )}
+            </div>
+
+            {/* Circular Light / Dark Toggle */}
+            <button
+              onClick={toggleTheme}
+              className="w-11 h-11 flex items-center justify-center shrink-0 rounded-full bg-[var(--oneui-fill)] text-[var(--oneui-text)] hover:bg-[var(--oneui-fill-hover)] transition-colors active:scale-90 cursor-pointer"
+              title={isDark ? 'الوضع النهاري' : 'الوضع الليلي'}
+              aria-label={isDark ? 'تبديل للوضع النهاري' : 'تبديل للوضع الليلي'}
+            >
+              {isDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* One UI 9 Thumb-Friendly Rounded Dialog for Delete Confirmation */}
+      {pendingDeleteId && (
+        <div
+          className="fixed inset-0 z-[200] flex items-end md:items-center justify-center p-4 bg-black/45 backdrop-blur-[4px] fade-modal-backdrop"
+          onClick={() => setPendingDeleteId(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-[28px] bg-[var(--oneui-elevated)] oneui-dock p-6 text-right fade-modal-panel"
+            onClick={e => e.stopPropagation()}
+          >
+            <h3 className="text-[18px] font-bold text-[var(--oneui-text)] mb-2">
+              حذف القالب؟
+            </h3>
+            <p className="text-sm text-[var(--oneui-text-secondary)] leading-relaxed mb-6">
+              سيتم حذف{' '}
+              <span className="font-semibold text-[var(--oneui-text)]">
+                {pendingDeleteTemplate?.title.ar || 'هذا القالب'}
+              </span>{' '}
+              نهائياً من قوالبك المخصصة.
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                onClick={() => setPendingDeleteId(null)}
+                className="h-11 rounded-full text-sm font-semibold text-[var(--oneui-text)] bg-[var(--oneui-fill)] hover:bg-[var(--oneui-fill-hover)] transition-colors cursor-pointer"
+              >
+                إلغاء
+              </button>
+              <button
+                onClick={confirmDeleteTemplate}
+                className="h-11 rounded-full text-sm font-semibold bg-[var(--oneui-red)] text-white hover:brightness-95 transition-all cursor-pointer"
+              >
+                حذف
+              </button>
             </div>
           </div>
-
-          <button onClick={toggleTheme} className="w-12 h-12 flex items-center justify-center shrink-0 bg-slate-50 dark:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-600 transition-all active:scale-90 border border-slate-100 dark:border-transparent" aria-label="تبديل الوضع الليلي">
-            {isDark ? (
-              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 9H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z" /></svg>
-            ) : (
-              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
-            )}
-          </button>
         </div>
-      </div>
+      )}
 
-      <CreateTemplateModal 
-        isOpen={isCreateModalOpen} 
-        onClose={() => { setIsCreateModalOpen(false); setEditingTemplate(null); }} 
-        onSave={handleSaveTemplate} 
+      {/* Delete Confirmation Dialog for Notes */}
+      {pendingDeleteNote && (
+        <div
+          className="fixed inset-0 z-[200] flex items-end md:items-center justify-center p-4 bg-black/45 backdrop-blur-[4px] fade-modal-backdrop"
+          onClick={() => setPendingDeleteNote(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-[28px] bg-[var(--oneui-elevated)] oneui-dock p-6 text-right fade-modal-panel"
+            onClick={e => e.stopPropagation()}
+          >
+            <h3 className="text-[18px] font-bold text-[var(--oneui-text)] mb-2">
+              حذف الملاحظة؟
+            </h3>
+            <p className="text-sm text-[var(--oneui-text-secondary)] leading-relaxed mb-6">
+              سيتم حذف{' '}
+              <span className="font-semibold text-[var(--oneui-text)]">
+                {pendingDeleteNote.title || 'هذه الملاحظة'}
+              </span>{' '}
+              نهائياً.
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                onClick={() => setPendingDeleteNote(null)}
+                className="h-11 rounded-full text-sm font-semibold text-[var(--oneui-text)] bg-[var(--oneui-fill)] hover:bg-[var(--oneui-fill-hover)] transition-colors cursor-pointer"
+              >
+                إلغاء
+              </button>
+              <button
+                onClick={confirmDeleteNote}
+                className="h-11 rounded-full text-sm font-semibold bg-[var(--oneui-red)] text-white hover:brightness-95 transition-all cursor-pointer"
+              >
+                حذف
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <NoteEditorModal
+        isOpen={isNoteModalOpen}
+        onClose={() => {
+          setIsNoteModalOpen(false);
+          setEditingNote(null);
+        }}
+        onSave={handleSaveNote}
+        noteToEdit={editingNote}
+      />
+
+      <CreateTemplateModal
+        isOpen={isCreateModalOpen}
+        onClose={() => {
+          setIsCreateModalOpen(false);
+          setEditingTemplate(null);
+        }}
+        onSave={handleSaveTemplate}
         language={language}
         existingCategories={categories}
         templateToEdit={editingTemplate}
       />
 
-      <PhoneProcessorModal 
-        isOpen={isPhoneModalOpen} 
-        onClose={() => setIsPhoneModalOpen(false)} 
+      <PhoneProcessorModal
+        isOpen={isPhoneModalOpen}
+        onClose={() => setIsPhoneModalOpen(false)}
       />
     </div>
   );

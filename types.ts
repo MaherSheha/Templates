@@ -16,10 +16,44 @@ export interface Template {
 }
 
 export enum Category {
-  Greetings = 'Greetings',
-  Query = 'Query',
-  Technical = 'Technical',
-  SIM = 'SIM & Services',
-  Roaming = 'Roaming',
-  Closing = 'Closing'
+  Global = 'Global',
+  Tickets = 'Tickets'
 }
+
+export type NoteColor = 'default' | 'blue' | 'green' | 'amber' | 'rose';
+
+export interface Note {
+  id: string;
+  title: string;
+  content: string;
+  pinned: boolean;
+  color: NoteColor;
+  updatedAt: number;
+}
+
+export interface TroubleshootingOption {
+  label: string;
+  nextStepId: string;
+}
+
+export interface TroubleshootingStep {
+  id: string;
+  question: string;
+  agentNote?: string;
+  customerMessage?: {
+    ar: string;
+    en?: string;
+  };
+  options?: TroubleshootingOption[];
+  isEnd?: boolean;
+}
+
+export interface TroubleshootingFlow {
+  id: string;
+  title: string;
+  description?: string;
+  startStepId: string;
+  steps: Record<string, TroubleshootingStep>;
+}
+
+

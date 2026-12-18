@@ -1,5 +1,5 @@
-
 import React, { useState, useEffect, useRef } from 'react';
+import { Phone, X, Copy, Check, AlertTriangle } from 'lucide-react';
 
 interface PhoneProcessorModalProps {
   isOpen: boolean;
@@ -24,46 +24,42 @@ const PhoneProcessorModal: React.FC<PhoneProcessorModalProps> = ({ isOpen, onClo
 
   const convertArabicToEnglish = (numStr: string) => {
     const arabicNums = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-    return numStr.split('').map(ch => {
-      const index = arabicNums.indexOf(ch);
-      return index !== -1 ? index.toString() : ch;
-    }).join('');
+    return numStr
+      .split('')
+      .map(ch => {
+        const index = arabicNums.indexOf(ch);
+        return index !== -1 ? index.toString() : ch;
+      })
+      .join('');
   };
 
   const processNumber = (val: string) => {
-    let currentAlerts: string[] = [];
-    
-    // 1. Convert and Clean
+    const currentAlerts: string[] = [];
+
     let processed = convertArabicToEnglish(val);
     processed = processed.replace(/\s+/g, '');
-    
-    // 2. Symbols check
+
     if (/[^0-9٠-٩]/.test(processed)) {
-      currentAlerts.push("الرقم به رموز/حروف");
+      currentAlerts.push('الرقم به رموز أو حروف');
     }
-    
-    // 3. Keep digits only
+
     processed = processed.replace(/[^0-9]/g, '');
-    
-    // 4. Remove leading zero
-    let withoutLeadingZero = processed.replace(/^(0|٠)+/, '');
-    
-    // 5. Add 966
-    let r1 = withoutLeadingZero.startsWith("966") ? withoutLeadingZero : "966" + withoutLeadingZero;
-    
-    // 6. Remove zero after 966
-    if (r1.startsWith("966") && (r1[3] === '0' || r1[3] === '٠')) {
-      r1 = "966" + r1.slice(4);
+
+    const withoutLeadingZero = processed.replace(/^(0|٠)+/, '');
+
+    let r1 = withoutLeadingZero.startsWith('966') ? withoutLeadingZero : '966' + withoutLeadingZero;
+
+    if (r1.startsWith('966') && (r1[3] === '0' || r1[3] === '٠')) {
+      r1 = '966' + r1.slice(4);
     }
-    
-    // 7. Length check
-    if (r1.length > 3) { // Only alert if user actually entered something
-        if (r1.length < 12) currentAlerts.push("الرقم ناقص");
-        else if (r1.length > 12) currentAlerts.push("الرقم زائد");
+
+    if (r1.length > 3) {
+      if (r1.length < 12) currentAlerts.push('الرقم ناقص');
+      else if (r1.length > 12) currentAlerts.push('الرقم زائد');
     }
 
     setResult1(r1);
-    setResult2(r1.startsWith("966") ? r1.slice(3) : r1);
+    setResult2(r1.startsWith('966') ? r1.slice(3) : r1);
     setAlerts(currentAlerts);
   };
 
@@ -72,103 +68,132 @@ const PhoneProcessorModal: React.FC<PhoneProcessorModalProps> = ({ isOpen, onClo
     navigator.clipboard.writeText(text);
     if (isResult1) {
       setCopied1(true);
-      setTimeout(() => setCopied1(false), 2000);
+      setTimeout(() => setCopied1(false), 1800);
     } else {
       setCopied2(true);
-      setTimeout(() => setCopied2(false), 2000);
+      setTimeout(() => setCopied2(false), 1800);
     }
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end md:items-center justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-t-3xl md:rounded-3xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-in slide-in-from-bottom md:zoom-in-95 duration-300">
-        
-        <div className="p-5 md:p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
+    <div
+      className="fixed inset-0 z-[200] flex items-end md:items-center justify-center p-2.5 md:p-4 bg-black/45 backdrop-blur-[4px] fade-modal-backdrop"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg rounded-[28px] bg-[var(--oneui-elevated)] oneui-dock overflow-hidden fade-modal-panel"
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="md:hidden w-10 h-1 bg-[var(--oneui-text-tertiary)]/50 rounded-full mx-auto mt-3" />
+
+        <div className="px-6 pt-5 pb-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-xl flex items-center justify-center">
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-              </svg>
+            <div className="w-10 h-10 rounded-full bg-[var(--oneui-blue-tint)] text-[var(--oneui-blue)] flex items-center justify-center">
+              <Phone className="w-4.5 h-4.5" />
             </div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-white">معالج الأرقام</h2>
+            <h2 className="text-[19px] font-bold text-[var(--oneui-text)]">
+              معالج الأرقام
+            </h2>
           </div>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
-            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+          <button
+            onClick={onClose}
+            className="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--oneui-fill)] text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)] transition-colors cursor-pointer"
+            aria-label="إغلاق"
+          >
+            <X className="w-4 h-4" strokeWidth={2.25} />
           </button>
         </div>
 
-        <div className="p-6 space-y-6">
-          <div className="space-y-2">
-            <label className="text-sm font-bold text-slate-500 dark:text-slate-400">أدخل الرقم (أي صيغة)</label>
+        <div className="px-6 pb-6 pt-2 space-y-4">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-[var(--oneui-text-secondary)] px-1">
+              أدخل الرقم بأي صيغة
+            </label>
             <input
               ref={inputRef}
               type="text"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={e => setInput(e.target.value)}
               placeholder="05xxxxxx أو 966..."
-              className="w-full h-14 px-5 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white font-bold text-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all text-center"
+              className="w-full h-14 px-5 rounded-[22px] bg-[var(--oneui-fill)] text-[var(--oneui-text)] font-mono tabular-nums font-semibold text-xl focus:ring-2 focus:ring-[var(--oneui-blue)]/40 outline-none transition-all text-center"
+              dir="ltr"
             />
           </div>
 
-          <div className="grid gap-4">
-            {/* Result 1 */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-2 relative group">
-              <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">الرقم الدولي (966)</span>
-              <div className="flex items-center justify-between gap-3">
-                <input 
-                    readOnly 
-                    value={result1} 
-                    className="flex-1 bg-transparent font-mono font-bold text-lg md:text-xl text-blue-600 dark:text-blue-400 outline-none"
+          <div className="space-y-2.5">
+            <div className="p-4 rounded-[22px] bg-[var(--oneui-fill)] flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <span className="block text-xs font-medium text-[var(--oneui-text-secondary)] mb-0.5">
+                  الرقم الدولي (966)
+                </span>
+                <input
+                  readOnly
+                  value={result1}
+                  dir="ltr"
+                  className="w-full bg-transparent font-mono tabular-nums font-semibold text-lg text-[var(--oneui-blue)] outline-none text-right"
                 />
-                <button
-                  onClick={() => handleCopy(result1, true)}
-                  className={`px-4 py-2 rounded-xl font-bold transition-all active:scale-90 ${
-                    copied1 ? 'bg-green-500 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  {copied1 ? 'تم' : 'نسخ'}
-                </button>
               </div>
+              <button
+                onClick={() => handleCopy(result1, true)}
+                className={`h-10 px-4 rounded-full text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-all active:scale-95 cursor-pointer ${
+                  copied1
+                    ? 'bg-[var(--oneui-green-tint)] text-[var(--oneui-green)]'
+                    : 'bg-[var(--oneui-blue)] hover:bg-[var(--oneui-blue-hover)] text-[var(--oneui-on-blue)]'
+                }`}
+              >
+                {copied1 ? <Check className="w-3.5 h-3.5" strokeWidth={2.5} /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copied1 ? 'تم' : 'نسخ'}</span>
+              </button>
             </div>
 
-            {/* Result 2 */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-2 relative group">
-              <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">الرقم المحلي (بدون 966)</span>
-              <div className="flex items-center justify-between gap-3">
-                <input 
-                    readOnly 
-                    value={result2} 
-                    className="flex-1 bg-transparent font-mono font-bold text-lg md:text-xl text-slate-700 dark:text-slate-300 outline-none"
+            <div className="p-4 rounded-[22px] bg-[var(--oneui-fill)] flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <span className="block text-xs font-medium text-[var(--oneui-text-secondary)] mb-0.5">
+                  الرقم المحلي (بدون 966)
+                </span>
+                <input
+                  readOnly
+                  value={result2}
+                  dir="ltr"
+                  className="w-full bg-transparent font-mono tabular-nums font-semibold text-lg text-[var(--oneui-text)] outline-none text-right"
                 />
-                <button
-                  onClick={() => handleCopy(result2, false)}
-                  className={`px-4 py-2 rounded-xl font-bold transition-all active:scale-90 ${
-                    copied2 ? 'bg-green-500 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  {copied2 ? 'تم' : 'نسخ'}
-                </button>
               </div>
+              <button
+                onClick={() => handleCopy(result2, false)}
+                className={`h-10 px-4 rounded-full text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-all active:scale-95 cursor-pointer ${
+                  copied2
+                    ? 'bg-[var(--oneui-green-tint)] text-[var(--oneui-green)]'
+                    : 'bg-[var(--oneui-card)] text-[var(--oneui-text)] hover:text-[var(--oneui-blue)]'
+                }`}
+              >
+                {copied2 ? <Check className="w-3.5 h-3.5" strokeWidth={2.5} /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copied2 ? 'تم' : 'نسخ'}</span>
+              </button>
             </div>
           </div>
 
           {alerts.length > 0 && (
-            <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl flex items-center gap-2 text-amber-700 dark:text-amber-400 text-sm font-bold animate-pulse">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              {alerts.join(' - ')}
+            <div className="px-4 py-3 rounded-[18px] bg-[var(--oneui-amber-tint)] text-[var(--oneui-amber)] flex items-center gap-2 text-xs font-medium fade-in">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{alerts.join(' · ')}</span>
             </div>
           )}
 
-          <div className="pt-2">
-             <button
-              onClick={() => { setInput(''); inputRef.current?.focus(); }}
-              className="w-full py-3 rounded-xl font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+          <div className="grid grid-cols-2 gap-2.5 pt-1">
+            <button
+              onClick={onClose}
+              className="h-11 rounded-full text-sm font-semibold text-[var(--oneui-text)] bg-[var(--oneui-fill)] hover:bg-[var(--oneui-fill-hover)] transition-colors cursor-pointer"
+            >
+              إغلاق
+            </button>
+            <button
+              onClick={() => {
+                setInput('');
+                inputRef.current?.focus();
+              }}
+              className="h-11 rounded-full text-sm font-semibold text-[var(--oneui-red)] bg-[var(--oneui-red-tint)] hover:brightness-95 transition-all cursor-pointer"
             >
               مسح الكل
             </button>

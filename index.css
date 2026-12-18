@@ -1,0 +1,210 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --breakpoint-xs: 480px;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Arabic', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Samsung One UI 9 Theme Tokens (Soft Tonal Light & True AMOLED Dark) */
+:root {
+  --oneui-bg: #f6f6f8;
+  --oneui-card: #ffffff;
+  --oneui-card-hover: #fbfbfd;
+  --oneui-elevated: #ffffff;
+  --oneui-glass: rgba(246, 246, 248, 0.82);
+  --oneui-dock: rgba(255, 255, 255, 0.86);
+  --oneui-dock-edge: rgba(255, 255, 255, 0.9);
+
+  --oneui-text: #141416;
+  --oneui-text-secondary: #63656e;
+  --oneui-text-tertiary: #989aa3;
+
+  --oneui-fill: #eceef2;
+  --oneui-fill-hover: #e1e4ea;
+  --oneui-divider: rgba(20, 20, 22, 0.06);
+
+  --oneui-blue: #0381fe;
+  --oneui-blue-hover: #006ee0;
+  --oneui-blue-tint: #e6f2ff;
+  --oneui-on-blue: #ffffff;
+
+  --oneui-green: #0f7e3d;
+  --oneui-green-tint: #e2f5ea;
+
+  --oneui-red: #d9383a;
+  --oneui-red-tint: #fdeaea;
+
+  --oneui-amber: #8f5600;
+  --oneui-amber-tint: #fff2dc;
+
+  --oneui-shadow-card: 0 1px 2px rgba(20, 20, 22, 0.03), 0 0 0 1px rgba(20, 20, 22, 0.025);
+  --oneui-shadow-card-hover: 0 8px 24px rgba(20, 20, 22, 0.06), 0 0 0 1px rgba(3, 129, 254, 0.16);
+  --oneui-shadow-active-tab: 0 2px 8px rgba(20, 20, 22, 0.08);
+  --oneui-shadow-dock: 0 10px 32px rgba(20, 20, 22, 0.1), 0 2px 8px rgba(20, 20, 22, 0.05), 0 0 0 1px rgba(20, 20, 22, 0.04);
+}
+
+.dark {
+  --oneui-bg: #000000;
+  --oneui-card: #171719;
+  --oneui-card-hover: #1e1e22;
+  --oneui-elevated: #222226;
+  --oneui-glass: rgba(0, 0, 0, 0.78);
+  --oneui-dock: rgba(28, 28, 32, 0.84);
+  --oneui-dock-edge: rgba(255, 255, 255, 0.1);
+
+  --oneui-text: #f2f2f5;
+  --oneui-text-secondary: #a1a3ad;
+  --oneui-text-tertiary: #6c6e78;
+
+  --oneui-fill: #252529;
+  --oneui-fill-hover: #303036;
+  --oneui-divider: rgba(255, 255, 255, 0.07);
+
+  --oneui-blue: #3e91ff;
+  --oneui-blue-hover: #5ca4ff;
+  --oneui-blue-tint: rgba(62, 145, 255, 0.18);
+  --oneui-on-blue: #ffffff;
+
+  --oneui-green: #47d483;
+  --oneui-green-tint: rgba(71, 212, 131, 0.16);
+
+  --oneui-red: #ff6467;
+  --oneui-red-tint: rgba(255, 100, 103, 0.16);
+
+  --oneui-amber: #ffb84d;
+  --oneui-amber-tint: rgba(255, 184, 77, 0.16);
+
+  --oneui-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --oneui-shadow-card-hover: 0 10px 28px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(62, 145, 255, 0.28);
+  --oneui-shadow-active-tab: 0 2px 10px rgba(0, 0, 0, 0.45);
+  --oneui-shadow-dock: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  background-color: var(--oneui-bg);
+  color: var(--oneui-text);
+  font-family: 'Noto Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+.oneui-glass {
+  background-color: var(--oneui-glass);
+  backdrop-filter: saturate(170%) blur(20px);
+  -webkit-backdrop-filter: saturate(170%) blur(20px);
+}
+
+.oneui-dock {
+  background-color: var(--oneui-dock);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  box-shadow: var(--oneui-shadow-dock);
+  border: 1px solid var(--oneui-dock-edge);
+}
+
+.oneui-card {
+  background-color: var(--oneui-card);
+  box-shadow: var(--oneui-shadow-card);
+}
+
+.oneui-card-interactive {
+  background-color: var(--oneui-card);
+  box-shadow: var(--oneui-shadow-card);
+  transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.oneui-card-interactive:hover {
+  background-color: var(--oneui-card-hover);
+  box-shadow: var(--oneui-shadow-card-hover);
+}
+
+.oneui-tab-active {
+  background-color: var(--oneui-elevated);
+  box-shadow: var(--oneui-shadow-active-tab);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--oneui-fill-hover);
+  border-radius: 9999px;
+}
+
+.no-select {
+  user-select: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Smooth fade transitions across views, popups, modals, and steps */
+@keyframes oneuiFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes oneuiFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in {
+  animation: oneuiFadeIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fade-view {
+  animation: oneuiFadeUp 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fade-modal-backdrop {
+  animation: oneuiFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fade-modal-panel {
+  animation: oneuiFadeUp 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-in,
+  .fade-view,
+  .fade-modal-backdrop,
+  .fade-modal-panel {
+    animation-duration: 0.01ms !important;
+  }
+}
+
