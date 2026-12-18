@@ -123,7 +123,7 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ template, onDelete, onEdit 
             className={`h-9 md:h-9.5 px-3.5 flex items-center justify-center gap-1 rounded-full font-semibold transition-all duration-200 text-xs md:text-[13px] active:scale-95 whitespace-nowrap cursor-pointer ${
               copiedEn
                 ? 'bg-[var(--oneui-green-tint)] text-[var(--oneui-green)]'
-                : 'bg-[var(--oneui-fill)] hover:bg-[var(--oneui-blue-tint)] hover:text-[var(--oneui-blue)] text-[var(--oneui-text)]'
+                : 'bg-[var(--oneui-secondary-tint)] hover:bg-[var(--oneui-secondary)]/20 hover:text-[var(--oneui-secondary)] text-[var(--oneui-secondary)]'
             }`}
             title="Copy English Version"
           >

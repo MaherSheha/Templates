@@ -21,6 +21,7 @@ import {
   StickyNote,
   Wrench,
   ShieldAlert,
+  Settings2,
 } from 'lucide-react';
 import { Language, Category, Template, Note } from './types';
 import { TEMPLATES } from './constants';
@@ -32,6 +33,7 @@ import ImportantLinksPage from './components/ImportantLinksPage';
 import NotesPage from './components/NotesPage';
 import NoteEditorModal from './components/NoteEditorModal';
 import TroubleshootingPage from './components/TroubleshootingPage';
+import ThemeSettingsModal, { type DesignTheme } from './components/ThemeSettingsModal';
 
 const storage = {
   get: <T,>(key: string, defaultValue: T): T => {
@@ -53,12 +55,32 @@ const storage = {
   },
 };
 
+const readHexColor = (key: string, fallback: string) => {
+  const value = storage.get<string>(key, fallback);
+  return /^#[\da-f]{6}$/i.test(value) ? value : fallback;
+};
+
+const contrastingTextColor = (hex: string) => {
+  const channels = hex.slice(1).match(/[\da-f]{2}/gi)?.map(value => parseInt(value, 16) / 255);
+  if (!channels || channels.length !== 3) return '#ffffff';
+  const [red, green, blue] = channels.map(channel =>
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  );
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.48 ? '#202124' : '#ffffff';
+};
+
 const App: React.FC = () => {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     return storage.get('theme', 'light');
   });
 
   const isDark = theme === 'dark';
+  const [designTheme, setDesignTheme] = useState<DesignTheme>(() => {
+    const savedTheme = storage.get<DesignTheme>('design_theme', 'oneui');
+    return ['material', 'ios', 'oneui'].includes(savedTheme) ? savedTheme : 'oneui';
+  });
+  const [primaryColor, setPrimaryColor] = useState(() => readHexColor('primary_color', '#0381fe'));
+  const [secondaryColor, setSecondaryColor] = useState(() => readHexColor('secondary_color', '#8b5cf6'));
 
   const [customTemplates, setCustomTemplates] = useState<Template[]>(() => {
     return storage.get<Template[]>('custom_templates', []);
@@ -85,6 +107,7 @@ const App: React.FC = () => {
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [pendingDeleteNote, setPendingDeleteNote] = useState<Note | null>(null);
   const [isPhoneModalOpen, setIsPhoneModalOpen] = useState(false);
+  const [isThemeSettingsOpen, setIsThemeSettingsOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [currentView, setCurrentView] = useState<'templates' | 'notes' | 'troubleshooting' | 'guide' | 'links'>('templates');
   const [sortBy, setSortBy] = useState<'id' | 'az' | 'za'>('id');
@@ -136,6 +159,16 @@ const App: React.FC = () => {
       document.documentElement.classList.remove('dark');
     }
   }, [theme]);
+
+  useEffect(() => {
+    storage.set('design_theme', designTheme);
+    storage.set('primary_color', primaryColor);
+    storage.set('secondary_color', secondaryColor);
+    document.documentElement.dataset.designTheme = designTheme;
+    document.documentElement.style.setProperty('--theme-primary', primaryColor);
+    document.documentElement.style.setProperty('--theme-secondary', secondaryColor);
+    document.documentElement.style.setProperty('--oneui-on-blue', contrastingTextColor(primaryColor));
+  }, [designTheme, primaryColor, secondaryColor]);
 
   useEffect(() => {
     storage.set('custom_templates', customTemplates);
@@ -544,6 +577,15 @@ const App: React.FC = () => {
               <input type="file" accept=".json" onChange={handleImport} className="hidden" />
               <Upload className="w-[15px] h-[15px]" />
             </label>
+
+            <button
+              onClick={() => setIsThemeSettingsOpen(true)}
+              className="h-8.5 md:h-9 w-8.5 md:w-9 flex items-center justify-center rounded-full text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-blue)] hover:bg-[var(--oneui-card)]/70 shrink-0 transition-all active:scale-95 cursor-pointer"
+              title="Appearance settings"
+              aria-label="Appearance settings"
+            >
+              <Settings2 className="w-[15px] h-[15px]" />
+            </button>
           </div>
         </div>
       </nav>
@@ -832,6 +874,17 @@ const App: React.FC = () => {
       <PhoneProcessorModal
         isOpen={isPhoneModalOpen}
         onClose={() => setIsPhoneModalOpen(false)}
+      />
+
+      <ThemeSettingsModal
+        isOpen={isThemeSettingsOpen}
+        onClose={() => setIsThemeSettingsOpen(false)}
+        designTheme={designTheme}
+        onDesignThemeChange={setDesignTheme}
+        primaryColor={primaryColor}
+        onPrimaryColorChange={setPrimaryColor}
+        secondaryColor={secondaryColor}
+        onSecondaryColorChange={setSecondaryColor}
       />
     </div>
   );
