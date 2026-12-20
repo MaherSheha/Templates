@@ -139,6 +139,68 @@ body {
   box-shadow: var(--oneui-shadow-active-tab);
 }
 
+/* Keep the mobile grid between the filters and the bottom controls. */
+@media (width < 48rem) {
+  html, body {
+    min-height: 100dvh;
+  }
+
+  [data-view='templates'] {
+    height: 100dvh;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
+  [data-view='templates'] .action-dock {
+    position: static;
+    padding-top: 0.5rem;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .template-viewport {
+    flex: 1;
+    min-height: 0;
+    container: templates / size;
+  }
+
+  .template-grid {
+    --rows: 4;
+    --row-gap: 0.75rem;
+    height: 100%;
+    margin-inline: -0.75rem;
+    padding: 0.25rem 0.75rem;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-snap-type: y mandatory;
+    scroll-padding-block: 0.25rem;
+    row-gap: var(--row-gap);
+    grid-auto-rows: max(5rem, calc((100% + var(--row-gap)) / var(--rows) - var(--row-gap)));
+  }
+
+  @container templates (height < 30rem) {
+    .template-grid { --row-gap: 0.5rem; }
+    .template-grid > article { padding: 0.5rem 0.625rem; }
+  }
+
+  @container templates (height < 26rem) {
+    .template-grid > article { padding-block: 0.25rem; }
+    .template-grid h3 { font-size: 0.75rem; }
+  }
+
+  /* Keep the title and copy buttons usable on very short screens. */
+  @container templates (height < 22rem) {
+    .template-grid { --rows: 3; }
+  }
+
+  @container templates (height < 16.5rem) {
+    .template-grid { --rows: 2; }
+  }
+
+  @container templates (height < 11rem) {
+    .template-grid { --rows: 1; }
+  }
+}
+
 /* Material uses compact, crisp surfaces and restrained elevation. */
 html[data-design-theme='material']:not(.dark) {
   --oneui-bg: #f4f4f4;

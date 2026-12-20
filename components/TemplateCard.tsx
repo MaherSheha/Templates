@@ -34,18 +34,18 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ template, onEdit }) => {
   return (
     <article
       onMouseLeave={() => setHoveredLang(null)}
-      className="oneui-card-interactive rounded-[24px] md:rounded-[26px] p-3.5 md:p-4.5 group flex flex-col justify-between text-right relative overflow-hidden min-h-[116px] md:min-h-[144px] h-full"
+      className="oneui-card-interactive rounded-[24px] md:rounded-[26px] p-3.5 md:p-4.5 group flex flex-col justify-between text-right relative overflow-hidden min-h-0 md:min-h-[144px] h-full snap-start"
     >
       {/* Title Only Across All Viewports */}
-      <div className="z-10 flex flex-col pl-1">
+      <div className={`z-10 flex flex-col ${onEdit ? 'pl-9 md:pl-1' : 'pl-1'}`}>
         <h3 className="font-semibold text-[var(--oneui-text)] text-[13px] md:text-[15px] leading-snug group-hover:text-[var(--oneui-blue)] transition-colors line-clamp-2">
           {template.title.ar}
         </h3>
       </div>
 
-      {/* Edit / Delete Controls (z-40 so always below sticky top bars) */}
+      {/* Custom template editor */}
       {onEdit && (
-        <div className="absolute top-2.5 left-2.5 z-40 opacity-80 md:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-250 ease-out">
+        <div className="absolute top-1.5 md:top-2.5 left-2.5 z-40 opacity-80 md:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-250 ease-out">
           <button
             onClick={e => {
               e.preventDefault();
@@ -72,11 +72,11 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ template, onEdit }) => {
       </div>
 
       {/* Footer Actions: One UI 9 Full Pill Buttons */}
-      <div className="flex items-center gap-2 mt-3.5 pt-1 z-30">
+      <div className="flex items-center gap-1.5 md:gap-2 md:mt-3.5 md:pt-1 z-30">
         <button
           onClick={() => handleCopy(primaryLang)}
           onMouseEnter={() => setHoveredLang(primaryLang)}
-          className={`flex-1 h-9 md:h-9.5 flex items-center justify-center gap-1.5 px-3 rounded-full font-semibold transition-all duration-200 text-xs md:text-[13px] active:scale-95 whitespace-nowrap cursor-pointer ${
+          className={`flex-1 h-9 md:h-9.5 flex items-center justify-center gap-1.5 px-1 md:px-3 rounded-full font-semibold transition-all duration-200 text-xs md:text-[13px] active:scale-95 whitespace-nowrap cursor-pointer ${
             copiedAr || (isTicket && copiedEn)
               ? 'bg-[var(--oneui-green-tint)] text-[var(--oneui-green)]'
               : 'bg-[var(--oneui-blue)] hover:bg-[var(--oneui-blue-hover)] text-[var(--oneui-on-blue)]'
@@ -103,7 +103,7 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ template, onEdit }) => {
             onClick={() => handleCopy('en')}
             onMouseEnter={() => setHoveredLang('en')}
             onMouseLeave={() => setHoveredLang(null)}
-            className={`h-9 md:h-9.5 px-3.5 flex items-center justify-center gap-1 rounded-full font-semibold transition-all duration-200 text-xs md:text-[13px] active:scale-95 whitespace-nowrap cursor-pointer ${
+            className={`h-9 md:h-9.5 px-2 md:px-3.5 flex items-center justify-center gap-1 rounded-full font-semibold transition-all duration-200 text-xs md:text-[13px] active:scale-95 whitespace-nowrap cursor-pointer ${
               copiedEn
                 ? 'bg-[var(--oneui-green-tint)] text-[var(--oneui-green)]'
                 : 'bg-[var(--oneui-secondary-tint)] hover:bg-[var(--oneui-secondary)]/20 hover:text-[var(--oneui-secondary)] text-[var(--oneui-secondary)]'

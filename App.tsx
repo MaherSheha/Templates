@@ -111,6 +111,8 @@ const App: React.FC = () => {
   const [isPhoneModalOpen, setIsPhoneModalOpen] = useState(false);
   const [isThemeSettingsOpen, setIsThemeSettingsOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const templateGridRef = useRef<HTMLDivElement>(null);
+  const [showGridTop, setShowGridTop] = useState(false);
   const [currentView, setCurrentView] = useState<'templates' | 'notes' | 'troubleshooting' | 'guide' | 'links'>('templates');
   const [sortBy, setSortBy] = useState<'id' | 'az' | 'za'>('id');
   const [showBackupReminder, setShowBackupReminder] = useState(true);
@@ -147,6 +149,11 @@ const App: React.FC = () => {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    templateGridRef.current?.scrollTo({ top: 0 });
+    setShowGridTop(false);
+  }, [currentView, activeCategory, searchQuery, sortBy]);
 
   useEffect(() => {
     document.documentElement.dir = 'rtl';
@@ -420,7 +427,7 @@ const App: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--oneui-bg)] text-[var(--oneui-text)] transition-colors duration-200 pb-26 md:pb-30">
+    <div data-view={currentView} className="min-h-screen flex flex-col bg-[var(--oneui-bg)] text-[var(--oneui-text)] transition-colors duration-200 pb-26 md:pb-30">
       {/* Backup Reminder Popup (shown on every visit or reload) */}
       {showBackupReminder && (
         <div
@@ -595,8 +602,8 @@ const App: React.FC = () => {
       </nav>
 
       {/* Main Content */}
-      <main className="max-w-6xl mx-auto w-full px-3 md:px-6 flex flex-col flex-1">
-        <div key={currentView} className="fade-view flex flex-col flex-1">
+      <main className="max-w-6xl mx-auto w-full px-3 md:px-6 flex flex-col flex-1 min-h-0">
+        <div key={currentView} className="fade-view flex flex-col flex-1 min-h-0">
           {currentView === 'templates' ? (
             <>
               {/* Sticky Category & Sort Bar (Pill Buttons, Fixed Size) */}
@@ -635,6 +642,15 @@ const App: React.FC = () => {
                     </span>
                   </button>
 
+                  {showGridTop && (
+                    <button
+                      onClick={() => templateGridRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+                      className="md:hidden oneui-card size-11 shrink-0 rounded-full flex items-center justify-center text-[var(--oneui-blue)]"
+                      aria-label="العودة للأعلى"
+                    >
+                      <ChevronUp className="size-5" />
+                    </button>
+                  )}
                   <span className="hidden md:inline text-xs font-medium text-[var(--oneui-text-secondary)] mr-auto tabular-nums whitespace-nowrap">
                     {filteredTemplates.length} قالب
                   </span>
@@ -642,22 +658,28 @@ const App: React.FC = () => {
               </div>
 
               {/* Templates Grid: 2 mobile, 3 tablet, 4 desktop */}
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 mt-0.5">
+              <div className="template-viewport mt-0.5">
                 {filteredTemplates.length > 0 ? (
-                  filteredTemplates.map(template => (
-                    <TemplateCard
-                      key={template.id}
-                      template={template}
-                      language={language}
-                      onEdit={
-                        customTemplates.some(ct => ct.id === template.id)
-                          ? () => openEditModal(template)
-                          : undefined
-                      }
-                    />
-                  ))
+                  <div
+                    ref={templateGridRef}
+                    onScroll={event => setShowGridTop(event.currentTarget.scrollTop > 400)}
+                    className="template-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4"
+                  >
+                    {filteredTemplates.map(template => (
+                      <TemplateCard
+                        key={template.id}
+                        template={template}
+                        language={language}
+                        onEdit={
+                          customTemplates.some(ct => ct.id === template.id)
+                            ? () => openEditModal(template)
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </div>
                 ) : (
-                  <div className="col-span-full py-20 px-6 text-center oneui-card rounded-[28px] fade-in">
+                  <div className="max-h-full overflow-y-auto py-8 md:py-20 px-6 text-center oneui-card rounded-[28px] fade-in">
                     <div className="inline-flex items-center justify-center w-13 h-13 rounded-full bg-[var(--oneui-fill)] text-[var(--oneui-text-secondary)] mb-3">
                       <Search className="w-5 h-5" />
                     </div>
@@ -712,7 +734,7 @@ const App: React.FC = () => {
 
       {/* One UI 9 Now-Bar Floating Bottom Dock (Templates & Notes) */}
       {(currentView === 'templates' || currentView === 'notes') && (
-        <div className="fixed bottom-0 inset-x-0 z-[110] px-3 md:px-4 pb-4 md:pb-6 pointer-events-none fade-in">
+        <div className="action-dock fixed bottom-0 inset-x-0 z-[110] px-3 md:px-4 pb-4 md:pb-6 pointer-events-none fade-in">
           <div className="max-w-lg mx-auto pointer-events-auto oneui-dock rounded-full p-1.5 flex items-center gap-2 transition-colors duration-200">
             {/* Circular One UI Blue Add Button */}
             <button

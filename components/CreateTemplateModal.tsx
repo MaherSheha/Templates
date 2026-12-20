@@ -290,15 +290,15 @@ const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
             </div>
           )}
 
-          <div className={`grid ${templateToEdit && onDelete ? 'grid-cols-3' : 'grid-cols-2'} gap-2.5 pt-1`}>
+          <div className={`grid ${templateToEdit && onDelete ? 'grid-cols-[auto_1fr_1fr]' : 'grid-cols-2'} gap-2.5 pt-1`}>
             {templateToEdit && onDelete && (
               <button
                 type="button"
                 onClick={() => onDelete(templateToEdit)}
-                className="h-11.5 rounded-full flex items-center justify-center gap-1.5 font-semibold text-sm text-[var(--oneui-red)] bg-[var(--oneui-red-tint)] hover:brightness-95 transition-colors cursor-pointer"
+                aria-label="حذف القالب"
+                className="size-11.5 rounded-full flex items-center justify-center text-[var(--oneui-red)] bg-[var(--oneui-red-tint)] hover:brightness-95 transition-colors cursor-pointer"
               >
-                <Trash2 className="h-4 w-4" />
-                حذف القالب
+                <Trash2 className="size-5" aria-hidden="true" />
               </button>
             )}
             {step > 1 ? (
