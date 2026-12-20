@@ -119,7 +119,7 @@ const GuidePage: React.FC<GuidePageProps> = ({ onBack }) => {
               <div>
                 <h4 className="font-semibold text-sm text-[var(--oneui-text)] mb-0.5">تصدير القوالب</h4>
                 <p className="text-xs text-[var(--oneui-text-secondary)] leading-relaxed">
-                  اضغط على أيقونة التحميل في الشريط العلوي لحفظ ملف <code className="font-mono text-[var(--oneui-blue)]">.json</code> يحتوي على جميع قوالبك المخصصة.
+                  افتح الإعدادات ثم اختر تصدير نسخة احتياطية لحفظ ملف <code className="font-mono text-[var(--oneui-blue)]">.json</code> يتضمن القوالب والملاحظات والتصميم والألوان.
                 </p>
               </div>
             </div>
@@ -130,14 +130,14 @@ const GuidePage: React.FC<GuidePageProps> = ({ onBack }) => {
               <div>
                 <h4 className="font-semibold text-sm text-[var(--oneui-text)] mb-0.5">استيراد القوالب</h4>
                 <p className="text-xs text-[var(--oneui-text-secondary)] leading-relaxed">
-                  اضغط على أيقونة الرفع واختر ملف النسخة الاحتياطية لدمج القوالب الجديدة مع قوالبك الحالية.
+                  افتح الإعدادات واختر استعادة من نسخة احتياطية. ستُستبدل القوالب والملاحظات الموجودة بالبيانات المحفوظة في الملف.
                 </p>
               </div>
             </div>
             <div className="p-4.5 flex items-start gap-3.5 bg-[var(--oneui-amber-tint)]">
               <AlertCircle className="w-5 h-5 text-[var(--oneui-amber)] shrink-0 mt-0.5" />
               <p className="text-xs text-[var(--oneui-amber)] leading-relaxed">
-                يتم حفظ القوالب المخصصة في ذاكرة المتصفح (LocalStorage) فقط، لذا يُنصح بتصدير نسخة احتياطية بشكل دوري.
+                تُحفظ تعديلاتك في ذاكرة المتصفح فقط، لذا صدّر نسخة احتياطية بشكل دوري للاحتفاظ بالقوالب والملاحظات والتفضيلات.
               </p>
             </div>
           </div>

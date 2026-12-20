@@ -275,6 +275,258 @@ html[data-design-theme='ios'] .oneui-tab-active {
   color: var(--oneui-blue);
 }
 
+/* Give each named design system a distinct shape, density, and surface treatment. */
+html[data-design-theme='material'] .oneui-card,
+html[data-design-theme='material'] .oneui-card-interactive {
+  border: 1px solid var(--oneui-divider);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(28, 27, 31, 0.05);
+}
+
+html[data-design-theme='material'] .oneui-card-interactive:hover {
+  border-color: color-mix(in srgb, var(--oneui-blue) 42%, var(--oneui-divider));
+  box-shadow: 0 3px 8px rgba(28, 27, 31, 0.1);
+}
+
+html[data-design-theme='material'] .oneui-dock {
+  border-radius: 18px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-design-theme='material'] #navbar .rounded-full {
+  border-radius: 10px;
+}
+
+html[data-design-theme='material'] button {
+  border-radius: 10px;
+}
+
+html[data-design-theme='ios'] .oneui-card,
+html[data-design-theme='ios'] .oneui-card-interactive {
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 24px;
+}
+
+html[data-design-theme='ios'] .oneui-dock {
+  border: 1px solid rgba(255, 255, 255, 0.56);
+  border-radius: 30px;
+}
+
+html[data-design-theme='ios'] button {
+  border-radius: 999px;
+}
+
+html[data-design-theme='oneui'] .oneui-card,
+html[data-design-theme='oneui'] .oneui-card-interactive {
+  border-radius: 28px;
+}
+
+html[data-design-theme='oneui'] .oneui-card-interactive {
+  box-shadow: 0 3px 12px rgba(26, 38, 62, 0.055);
+}
+
+html[data-design-theme='oneui'] .oneui-dock {
+  border-radius: 30px;
+  backdrop-filter: saturate(165%) blur(22px);
+  -webkit-backdrop-filter: saturate(165%) blur(22px);
+}
+
+html[data-design-theme='oneui'] #navbar .rounded-full {
+  border-radius: 999px;
+}
+
+/* Background choices are independent of the design-system theme. */
+html[data-background-tone='white'] {
+  --oneui-bg: #ffffff;
+  --oneui-card: #ffffff;
+  --oneui-card-hover: #f7f9fc;
+  --oneui-elevated: #ffffff;
+  --oneui-glass: rgba(255, 255, 255, 0.88);
+  --oneui-dock: rgba(255, 255, 255, 0.92);
+  --oneui-dock-edge: rgba(22, 35, 56, 0.09);
+  --oneui-text: #1c2430;
+  --oneui-text-secondary: #5e6877;
+  --oneui-text-tertiary: #8993a2;
+  --oneui-fill: #f0f3f7;
+  --oneui-fill-hover: #e7ebf1;
+  --oneui-divider: rgba(22, 35, 56, 0.09);
+  --oneui-shadow-card: 0 1px 3px rgba(22, 35, 56, 0.055);
+  --oneui-shadow-card-hover: 0 7px 20px rgba(22, 35, 56, 0.1);
+  --oneui-shadow-dock: 0 12px 34px rgba(22, 35, 56, 0.13);
+}
+
+html[data-background-tone='light-gray'] {
+  --oneui-bg: #e9edf2;
+  --oneui-card: #f9fafc;
+  --oneui-card-hover: #ffffff;
+  --oneui-elevated: #ffffff;
+  --oneui-glass: rgba(233, 237, 242, 0.88);
+  --oneui-dock: rgba(250, 251, 253, 0.92);
+  --oneui-dock-edge: rgba(38, 52, 72, 0.1);
+  --oneui-text: #202a38;
+  --oneui-text-secondary: #586577;
+  --oneui-text-tertiary: #8490a0;
+  --oneui-fill: #e1e6ed;
+  --oneui-fill-hover: #d6dde7;
+  --oneui-divider: rgba(38, 52, 72, 0.1);
+  --oneui-shadow-card: 0 2px 5px rgba(38, 52, 72, 0.055);
+  --oneui-shadow-card-hover: 0 8px 22px rgba(38, 52, 72, 0.12);
+  --oneui-shadow-dock: 0 12px 34px rgba(38, 52, 72, 0.15);
+}
+
+html[data-background-tone='dark'] {
+  --oneui-bg: #111318;
+  --oneui-card: #1b1e25;
+  --oneui-card-hover: #242832;
+  --oneui-elevated: #252a34;
+  --oneui-glass: rgba(17, 19, 24, 0.88);
+  --oneui-dock: rgba(31, 35, 43, 0.9);
+  --oneui-dock-edge: rgba(255, 255, 255, 0.1);
+  --oneui-text: #f0f3f8;
+  --oneui-text-secondary: #abb4c2;
+  --oneui-text-tertiary: #788394;
+  --oneui-fill: #292e38;
+  --oneui-fill-hover: #363d49;
+  --oneui-divider: rgba(255, 255, 255, 0.09);
+  --oneui-blue-hover: color-mix(in srgb, var(--oneui-blue) 82%, white);
+  --oneui-blue-tint: color-mix(in srgb, var(--oneui-blue) 20%, transparent);
+  --oneui-secondary-tint: color-mix(in srgb, var(--oneui-secondary) 20%, transparent);
+  --oneui-green: #55d991;
+  --oneui-green-tint: rgba(85, 217, 145, 0.16);
+  --oneui-red: #ff737a;
+  --oneui-red-tint: rgba(255, 115, 122, 0.16);
+  --oneui-amber: #ffc15c;
+  --oneui-amber-tint: rgba(255, 193, 92, 0.16);
+  --oneui-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.24);
+  --oneui-shadow-card-hover: 0 10px 26px rgba(0, 0, 0, 0.4);
+  --oneui-shadow-dock: 0 14px 38px rgba(0, 0, 0, 0.42);
+}
+
+html[data-background-tone='light-navy'] {
+  --oneui-bg: #12243a;
+  --oneui-card: #1b304a;
+  --oneui-card-hover: #24405f;
+  --oneui-elevated: #243c59;
+  --oneui-glass: rgba(18, 36, 58, 0.88);
+  --oneui-dock: rgba(29, 50, 76, 0.91);
+  --oneui-dock-edge: rgba(193, 216, 245, 0.16);
+  --oneui-text: #f2f6fc;
+  --oneui-text-secondary: #becde0;
+  --oneui-text-tertiary: #8fa3bd;
+  --oneui-fill: #2b4260;
+  --oneui-fill-hover: #385476;
+  --oneui-divider: rgba(218, 232, 250, 0.13);
+  --oneui-blue-hover: color-mix(in srgb, var(--oneui-blue) 82%, white);
+  --oneui-blue-tint: color-mix(in srgb, var(--oneui-blue) 24%, transparent);
+  --oneui-secondary-tint: color-mix(in srgb, var(--oneui-secondary) 22%, transparent);
+  --oneui-green: #62dda0;
+  --oneui-green-tint: rgba(98, 221, 160, 0.16);
+  --oneui-red: #ff8790;
+  --oneui-red-tint: rgba(255, 135, 144, 0.16);
+  --oneui-amber: #ffd078;
+  --oneui-amber-tint: rgba(255, 208, 120, 0.16);
+  --oneui-shadow-card: 0 4px 12px rgba(3, 15, 31, 0.18);
+  --oneui-shadow-card-hover: 0 12px 28px rgba(3, 15, 31, 0.34);
+  --oneui-shadow-dock: 0 14px 38px rgba(3, 15, 31, 0.4);
+}
+
+.theme-preview {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: 74px;
+  gap: 5px;
+  padding: 7px;
+  margin-bottom: 12px;
+}
+
+.theme-preview-sidebar {
+  width: 18%;
+  border-radius: inherit;
+  background: var(--theme-preview-accent);
+  opacity: 0.9;
+}
+
+.theme-preview-content {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 6px;
+  border-radius: var(--theme-preview-card-radius);
+  background: var(--theme-preview-card);
+  box-shadow: var(--theme-preview-shadow);
+}
+
+.theme-preview-heading {
+  width: 35%;
+  height: 7px;
+  border-radius: var(--theme-preview-pill);
+  background: var(--theme-preview-heading-color);
+}
+
+.theme-preview-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 12px;
+}
+
+.theme-preview-lines i {
+  height: 4px;
+  border-radius: 99px;
+  background: var(--theme-preview-line);
+}
+
+.theme-preview-lines i:last-child { width: 66%; }
+
+.theme-preview-action {
+  width: 14px;
+  height: 14px;
+  margin-top: auto;
+  border-radius: var(--theme-preview-pill);
+  background: var(--theme-preview-accent);
+}
+
+.theme-preview-material {
+  --theme-preview-accent: #6750a4;
+  --theme-preview-card: #ffffff;
+  --theme-preview-card-radius: 5px;
+  --theme-preview-shadow: 0 1px 3px rgba(28, 27, 31, 0.18);
+  --theme-preview-heading-color: #25232b;
+  --theme-preview-line: #b9b5c1;
+  --theme-preview-pill: 4px;
+  border-radius: 9px;
+  background: #efedf4;
+}
+
+.theme-preview-ios {
+  --theme-preview-accent: #1677e8;
+  --theme-preview-card: rgba(255, 255, 255, 0.83);
+  --theme-preview-card-radius: 13px;
+  --theme-preview-shadow: 0 3px 9px rgba(30, 42, 65, 0.1);
+  --theme-preview-heading-color: #24262c;
+  --theme-preview-line: #b9c0ca;
+  --theme-preview-pill: 99px;
+  border-radius: 19px;
+  background: linear-gradient(135deg, #dce9f7, #f3e9f2);
+  backdrop-filter: blur(12px);
+}
+
+.theme-preview-oneui {
+  --theme-preview-accent: #1479ee;
+  --theme-preview-card: #ffffff;
+  --theme-preview-card-radius: 14px;
+  --theme-preview-shadow: 0 4px 9px rgba(21, 51, 88, 0.12);
+  --theme-preview-heading-color: #15243a;
+  --theme-preview-line: #c4cfdd;
+  --theme-preview-pill: 99px;
+  border-radius: 24px;
+  background: #e7eef8;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

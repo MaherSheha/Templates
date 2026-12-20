@@ -1,18 +1,30 @@
 import React from 'react';
-import { Check, Palette, X } from 'lucide-react';
+import { Check, Download, Palette, Upload, X } from 'lucide-react';
 
 export type DesignTheme = 'material' | 'ios' | 'oneui';
+export type BackgroundTone = 'white' | 'dark' | 'light-gray' | 'light-navy';
 
 interface ThemeSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   designTheme: DesignTheme;
   onDesignThemeChange: (theme: DesignTheme) => void;
+  backgroundTone: BackgroundTone;
+  onBackgroundToneChange: (tone: BackgroundTone) => void;
   primaryColor: string;
   onPrimaryColorChange: (color: string) => void;
   secondaryColor: string;
   onSecondaryColorChange: (color: string) => void;
+  onExportBackup: () => void;
+  onImportBackup: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }
+
+const BACKGROUNDS: { id: BackgroundTone; name: string; color: string }[] = [
+  { id: 'white', name: 'White', color: '#ffffff' },
+  { id: 'dark', name: 'Dark mode', color: '#15171c' },
+  { id: 'light-gray', name: 'Light grey', color: '#e9edf2' },
+  { id: 'light-navy', name: 'Light navy', color: '#dce7f6' },
+];
 
 const THEMES: { id: DesignTheme; name: string; description: string }[] = [
   { id: 'material', name: 'Google Material UI', description: 'Clean surfaces and subtle elevation' },
@@ -25,10 +37,14 @@ const ThemeSettingsModal: React.FC<ThemeSettingsModalProps> = ({
   onClose,
   designTheme,
   onDesignThemeChange,
+  backgroundTone,
+  onBackgroundToneChange,
   primaryColor,
   onPrimaryColorChange,
   secondaryColor,
   onSecondaryColorChange,
+  onExportBackup,
+  onImportBackup,
 }) => {
   if (!isOpen) return null;
 
@@ -82,16 +98,20 @@ const ThemeSettingsModal: React.FC<ThemeSettingsModalProps> = ({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => onDesignThemeChange(option.id)}
+                  data-selected={selected}
                   className={`relative text-left rounded-[20px] border p-3.5 transition-all cursor-pointer ${
                     selected
                       ? 'border-[var(--oneui-blue)] bg-[var(--oneui-blue-tint)] ring-2 ring-[var(--oneui-blue)]/20'
                       : 'border-[var(--oneui-divider)] bg-[var(--oneui-card)] hover:bg-[var(--oneui-card-hover)]'
                   }`}
                 >
-                  <span className="mb-3 flex h-11 items-center gap-1.5 rounded-[13px] bg-[var(--oneui-fill)] px-2.5">
-                    <span className="h-2 w-2 rounded-full bg-[var(--oneui-secondary)]" />
-                    <span className="h-2 flex-1 rounded-full bg-[var(--oneui-text-tertiary)]/35" />
-                    <span className="h-5 w-5 rounded-[7px] bg-[var(--oneui-blue)]" />
+                  <span className={`theme-preview theme-preview-${option.id}`} aria-hidden="true">
+                    <span className="theme-preview-sidebar" />
+                    <span className="theme-preview-content">
+                      <span className="theme-preview-heading" />
+                      <span className="theme-preview-lines"><i /><i /></span>
+                      <span className="theme-preview-action" />
+                    </span>
                   </span>
                   <span className="block pr-6 text-[13px] font-semibold text-[var(--oneui-text)]">{option.name}</span>
                   <span className="mt-1 block text-[11px] leading-relaxed text-[var(--oneui-text-secondary)]">{option.description}</span>
@@ -100,6 +120,32 @@ const ThemeSettingsModal: React.FC<ThemeSettingsModalProps> = ({
                       <Check className="h-3 w-3" strokeWidth={3} />
                     </span>
                   )}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <fieldset className="mt-6">
+          <legend className="text-sm font-semibold text-[var(--oneui-text)] mb-3">Website background</legend>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {BACKGROUNDS.map(option => {
+              const selected = backgroundTone === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => onBackgroundToneChange(option.id)}
+                  className={`flex items-center gap-2 rounded-[16px] border p-2.5 text-left transition-all cursor-pointer ${
+                    selected
+                      ? 'border-[var(--oneui-blue)] bg-[var(--oneui-blue-tint)] ring-2 ring-[var(--oneui-blue)]/20'
+                      : 'border-[var(--oneui-divider)] bg-[var(--oneui-card)] hover:bg-[var(--oneui-card-hover)]'
+                  }`}
+                >
+                  <span className="h-7 w-7 shrink-0 rounded-full border border-black/10 shadow-sm" style={{ backgroundColor: option.color }} />
+                  <span className="min-w-0 text-xs font-semibold text-[var(--oneui-text)]">{option.name}</span>
+                  {selected && <Check className="ml-auto h-3.5 w-3.5 shrink-0 text-[var(--oneui-blue)]" strokeWidth={3} />}
                 </button>
               );
             })}
@@ -145,6 +191,28 @@ const ThemeSettingsModal: React.FC<ThemeSettingsModalProps> = ({
               </span>
             </label>
           </div>
+        </section>
+
+        <section className="mt-6 border-t border-[var(--oneui-divider)] pt-5">
+          <h3 className="text-sm font-semibold text-[var(--oneui-text)] mb-3">Backup and restore</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={onExportBackup}
+              className="h-11 rounded-full flex items-center justify-center gap-2 bg-[var(--oneui-blue)] text-[var(--oneui-on-blue)] text-sm font-semibold hover:bg-[var(--oneui-blue-hover)] transition-colors cursor-pointer"
+            >
+              <Download className="h-4 w-4" />
+              Export full backup
+            </button>
+            <label className="h-11 rounded-full flex items-center justify-center gap-2 bg-[var(--oneui-fill)] text-[var(--oneui-text)] text-sm font-semibold hover:bg-[var(--oneui-fill-hover)] transition-colors cursor-pointer">
+              <input type="file" accept=".json,application/json" onChange={onImportBackup} className="sr-only" />
+              <Upload className="h-4 w-4" />
+              Restore from backup
+            </label>
+          </div>
+          <p className="mt-2 text-xs text-[var(--oneui-text-secondary)]">
+            Includes custom templates, notes, design theme, background, and accent colors.
+          </p>
         </section>
 
         <button

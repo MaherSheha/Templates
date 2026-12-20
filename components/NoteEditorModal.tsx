@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Pin } from 'lucide-react';
-import { Note, NoteColor } from '../types';
+import { X, Pin, AlignLeft, AlignRight } from 'lucide-react';
+import { Note, NoteColor, TextDirection } from '../types';
 
 interface NoteEditorModalProps {
   isOpen: boolean;
@@ -27,6 +27,7 @@ const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
   const [content, setContent] = useState('');
   const [pinned, setPinned] = useState(false);
   const [color, setColor] = useState<NoteColor>('default');
+  const [direction, setDirection] = useState<TextDirection>('rtl');
   const titleRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -36,11 +37,13 @@ const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
       setContent(noteToEdit.content);
       setPinned(noteToEdit.pinned);
       setColor(noteToEdit.color);
+      setDirection(noteToEdit.direction ?? 'rtl');
     } else {
       setTitle('');
       setContent('');
       setPinned(false);
       setColor('default');
+      setDirection('rtl');
     }
     setTimeout(() => titleRef.current?.focus(), 60);
   }, [noteToEdit, isOpen]);
@@ -61,6 +64,7 @@ const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
       content: content.trim(),
       pinned,
       color,
+      direction,
       updatedAt: Date.now(),
     };
     onSave(note);
@@ -111,6 +115,7 @@ const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
           <input
             ref={titleRef}
             type="text"
+            dir={direction}
             value={title}
             onChange={e => setTitle(e.target.value)}
             placeholder="العنوان (اختياري)"
@@ -119,11 +124,34 @@ const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
 
           <textarea
             rows={6}
+            dir={direction}
             value={content}
             onChange={e => setContent(e.target.value)}
             placeholder="اكتب ملاحظتك هنا... (أرقام تذاكر، أرقام عملاء، خطوات سريعة)"
             className="w-full py-3 px-4 rounded-[18px] bg-[var(--oneui-fill)] text-[var(--oneui-text)] placeholder:text-[var(--oneui-text-tertiary)] focus:ring-2 focus:ring-[var(--oneui-blue)]/40 outline-none transition-all text-sm leading-relaxed resize-none"
           />
+
+          <fieldset className="flex items-center justify-between gap-3 px-1">
+            <legend className="text-xs font-medium text-[var(--oneui-text-secondary)]">Text direction</legend>
+            <div className="flex items-center rounded-full bg-[var(--oneui-fill)] p-1">
+              {(['rtl', 'ltr'] as const).map(option => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => setDirection(option)}
+                  aria-pressed={direction === option}
+                  className={`h-8 px-3 rounded-full flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    direction === option
+                      ? 'bg-[var(--oneui-elevated)] text-[var(--oneui-blue)] shadow-sm'
+                      : 'text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)]'
+                  }`}
+                >
+                  {option === 'rtl' ? <AlignRight className="h-3.5 w-3.5" /> : <AlignLeft className="h-3.5 w-3.5" />}
+                  {option.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </fieldset>
 
           {/* Subtle Color Selector */}
           <div className="flex items-center justify-between px-1">

@@ -62,7 +62,8 @@ const NoteCard: React.FC<{
   return (
     <article
       onClick={onEdit}
-      className={`${NOTE_SURFACE_CLASSES[note.color]} rounded-[24px] md:rounded-[26px] p-4 flex flex-col justify-between gap-3 cursor-pointer transition-all duration-200 ease-out hover:shadow-[var(--oneui-shadow-card-hover)] active:scale-[0.99] text-right min-h-[140px] fade-in`}
+      dir={note.direction ?? 'rtl'}
+      className={`${NOTE_SURFACE_CLASSES[note.color]} rounded-[24px] md:rounded-[26px] p-4 flex flex-col justify-between gap-3 cursor-pointer transition-all duration-200 ease-out hover:shadow-[var(--oneui-shadow-card-hover)] active:scale-[0.99] min-h-[140px] fade-in`}
     >
       <div className="space-y-1.5 min-w-0">
         <div className="flex items-start justify-between gap-2">

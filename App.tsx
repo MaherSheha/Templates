@@ -4,8 +4,6 @@ import {
   Link2,
   HelpCircle,
   Smartphone,
-  Download,
-  Upload,
   Plus,
   Search,
   Sun,
@@ -33,7 +31,7 @@ import ImportantLinksPage from './components/ImportantLinksPage';
 import NotesPage from './components/NotesPage';
 import NoteEditorModal from './components/NoteEditorModal';
 import TroubleshootingPage from './components/TroubleshootingPage';
-import ThemeSettingsModal, { type DesignTheme } from './components/ThemeSettingsModal';
+import ThemeSettingsModal, { type BackgroundTone, type DesignTheme } from './components/ThemeSettingsModal';
 
 const storage = {
   get: <T,>(key: string, defaultValue: T): T => {
@@ -70,11 +68,15 @@ const contrastingTextColor = (hex: string) => {
 };
 
 const App: React.FC = () => {
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    return storage.get('theme', 'light');
+  const [backgroundTone, setBackgroundTone] = useState<BackgroundTone>(() => {
+    const legacyTheme = storage.get<'light' | 'dark'>('theme', 'light');
+    const savedTone = storage.get<string>('background_tone', legacyTheme === 'dark' ? 'dark' : 'white');
+    return ['white', 'dark', 'light-gray', 'light-navy'].includes(savedTone)
+      ? savedTone as BackgroundTone
+      : 'white';
   });
 
-  const isDark = theme === 'dark';
+  const isDark = backgroundTone === 'dark' || backgroundTone === 'light-navy';
   const [designTheme, setDesignTheme] = useState<DesignTheme>(() => {
     const savedTheme = storage.get<DesignTheme>('design_theme', 'oneui');
     return ['material', 'ios', 'oneui'].includes(savedTheme) ? savedTheme : 'oneui';
@@ -152,13 +154,15 @@ const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    storage.set('theme', theme);
-    if (theme === 'dark') {
+    storage.set('background_tone', backgroundTone);
+    storage.set('theme', isDark ? 'dark' : 'light');
+    document.documentElement.dataset.backgroundTone = backgroundTone;
+    if (isDark) {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
     }
-  }, [theme]);
+  }, [backgroundTone, isDark]);
 
   useEffect(() => {
     storage.set('design_theme', designTheme);
@@ -224,7 +228,7 @@ const App: React.FC = () => {
     }, 2700);
   };
 
-  const toggleTheme = () => setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
+  const toggleTheme = () => setBackgroundTone(prev => (prev === 'dark' ? 'white' : 'dark'));
 
   const toggleSort = () => {
     setSortBy(prev => {
@@ -308,7 +312,13 @@ const App: React.FC = () => {
   };
 
   const handleExport = () => {
-    const payload = { version: 2, templates: customTemplates, notes };
+    const payload = {
+      version: 3,
+      exportedAt: new Date().toISOString(),
+      templates: customTemplates,
+      notes,
+      settings: { designTheme, backgroundTone, primaryColor, secondaryColor },
+    };
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: 'application/json;charset=utf-8',
     });
@@ -331,47 +341,59 @@ const App: React.FC = () => {
     reader.onload = e => {
       try {
         const imported = JSON.parse(e.target?.result as string);
-        if (Array.isArray(imported)) {
-          setCustomTemplates(prev => {
-            const existingIds = new Set(prev.map(t => t.id));
-            const news = imported.filter(t => !existingIds.has(t.id));
-            const merged = [...news, ...prev];
-            storage.set('custom_templates', merged);
-            return merged;
-          });
-          showToast('تم استيراد القوالب بنجاح');
-        } else if (imported && typeof imported === 'object') {
-          let importedAny = false;
-          if (Array.isArray(imported.templates)) {
-            setCustomTemplates(prev => {
-              const existingIds = new Set(prev.map(t => t.id));
-              const news = imported.templates.filter((t: Template) => !existingIds.has(t.id));
-              const merged = [...news, ...prev];
-              storage.set('custom_templates', merged);
-              return merged;
-            });
-            importedAny = true;
-          }
-          if (Array.isArray(imported.notes)) {
-            setNotes(prev => {
-              const existingIds = new Set(prev.map(n => n.id));
-              const news = imported.notes.filter((n: Note) => !existingIds.has(n.id));
-              const merged = [...news, ...prev];
-              storage.set('user_notes', merged);
-              return merged;
-            });
-            importedAny = true;
-          }
-          if (importedAny) {
-            showToast('تم استيراد النسخة الاحتياطية بنجاح');
-          } else {
-            showToast('خطأ: الملف غير صالح', 'error');
-          }
-        } else {
-          showToast('خطأ: الملف غير صالح', 'error');
+        const isRecord = (value: unknown): value is Record<string, unknown> =>
+          Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+        const root = Array.isArray(imported) ? { templates: imported } : imported;
+        if (!isRecord(root)) throw new Error('Invalid backup');
+
+        const hasTemplates = Object.prototype.hasOwnProperty.call(root, 'templates');
+        const hasNotes = Object.prototype.hasOwnProperty.call(root, 'notes');
+        const importedTemplates = hasTemplates ? root.templates : undefined;
+        const importedNotes = hasNotes ? root.notes : undefined;
+        const validTemplates = Array.isArray(importedTemplates) && importedTemplates.every(template =>
+          isRecord(template) && typeof template.id === 'string' && typeof template.category === 'string' &&
+          isRecord(template.title) && typeof template.title.ar === 'string' && typeof template.title.en === 'string' &&
+          isRecord(template.content) && typeof template.content.ar === 'string' && typeof template.content.en === 'string' &&
+          Array.isArray(template.tags) && template.tags.every(tag => typeof tag === 'string')
+        );
+        const validNotes = Array.isArray(importedNotes) && importedNotes.every(note =>
+          isRecord(note) && typeof note.id === 'string' && typeof note.title === 'string' &&
+          typeof note.content === 'string' && typeof note.pinned === 'boolean' &&
+          (note.direction === undefined || note.direction === 'rtl' || note.direction === 'ltr')
+        );
+        const settings = isRecord(root.settings) ? root.settings : root;
+        const hasSettings = isRecord(root.settings) || ['designTheme', 'backgroundTone', 'primaryColor', 'secondaryColor']
+          .some(key => Object.prototype.hasOwnProperty.call(root, key));
+        if ((hasTemplates && !validTemplates) || (hasNotes && !validNotes) || (!hasTemplates && !hasNotes && !hasSettings)) {
+          throw new Error('Invalid backup');
         }
+
+        if (hasTemplates) setCustomTemplates(importedTemplates as Template[]);
+        if (hasNotes) {
+          const normalizedNotes = (importedNotes as Note[]).map(note => ({
+            ...note,
+            color: ['default', 'blue', 'green', 'amber', 'rose'].includes(note.color) ? note.color : 'default',
+            updatedAt: Number.isFinite(note.updatedAt) ? note.updatedAt : Date.now(),
+          }));
+          setNotes(normalizedNotes);
+        }
+        if (['material', 'ios', 'oneui'].includes(String(settings.designTheme))) {
+          setDesignTheme(settings.designTheme as DesignTheme);
+        }
+        if (['white', 'dark', 'light-gray', 'light-navy'].includes(String(settings.backgroundTone))) {
+          setBackgroundTone(settings.backgroundTone as BackgroundTone);
+        } else if (settings.theme === 'dark' || settings.theme === 'light') {
+          setBackgroundTone(settings.theme === 'dark' ? 'dark' : 'white');
+        }
+        if (typeof settings.primaryColor === 'string' && /^#[\da-f]{6}$/i.test(settings.primaryColor)) {
+          setPrimaryColor(settings.primaryColor);
+        }
+        if (typeof settings.secondaryColor === 'string' && /^#[\da-f]{6}$/i.test(settings.secondaryColor)) {
+          setSecondaryColor(settings.secondaryColor);
+        }
+        showToast('Backup restored successfully');
       } catch {
-        showToast('خطأ: الملف غير صالح', 'error');
+        showToast('This JSON file is not a valid backup', 'error');
       }
     };
     reader.readAsText(file);
@@ -433,13 +455,13 @@ const App: React.FC = () => {
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => {
-                handleExport();
+                setIsThemeSettingsOpen(true);
                 dismissBackupReminder();
               }}
               className="flex-1 sm:flex-none h-9 px-4 rounded-full bg-[var(--oneui-blue)] hover:bg-[var(--oneui-blue-hover)] text-[var(--oneui-on-blue)] text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 transition-all duration-200 cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 shrink-0" />
-              <span>نسخ احتياطي</span>
+              <Settings2 className="w-3.5 h-3.5 shrink-0" />
+              <span>الإعدادات</span>
             </button>
             <button
               onClick={dismissBackupReminder}
@@ -559,24 +581,6 @@ const App: React.FC = () => {
               <Smartphone className="w-[15px] h-[15px] shrink-0" />
               <span className="hidden lg:inline">الأرقام</span>
             </button>
-
-            <button
-              onClick={handleExport}
-              className="h-8.5 md:h-9 w-8.5 md:w-9 flex items-center justify-center rounded-full text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)] hover:bg-[var(--oneui-card)]/70 shrink-0 transition-all active:scale-95 cursor-pointer"
-              title="تصدير نسخة احتياطية"
-              aria-label="تصدير نسخة احتياطية"
-            >
-              <Download className="w-[15px] h-[15px]" />
-            </button>
-
-            <label
-              className="h-8.5 md:h-9 w-8.5 md:w-9 flex items-center justify-center rounded-full text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)] hover:bg-[var(--oneui-card)]/70 shrink-0 transition-all active:scale-95 cursor-pointer"
-              title="استيراد نسخة احتياطية"
-              aria-label="استيراد نسخة احتياطية"
-            >
-              <input type="file" accept=".json" onChange={handleImport} className="hidden" />
-              <Upload className="w-[15px] h-[15px]" />
-            </label>
 
             <button
               onClick={() => setIsThemeSettingsOpen(true)}
@@ -881,10 +885,14 @@ const App: React.FC = () => {
         onClose={() => setIsThemeSettingsOpen(false)}
         designTheme={designTheme}
         onDesignThemeChange={setDesignTheme}
+        backgroundTone={backgroundTone}
+        onBackgroundToneChange={setBackgroundTone}
         primaryColor={primaryColor}
         onPrimaryColorChange={setPrimaryColor}
         secondaryColor={secondaryColor}
         onSecondaryColorChange={setSecondaryColor}
+        onExportBackup={handleExport}
+        onImportBackup={handleImport}
       />
     </div>
   );

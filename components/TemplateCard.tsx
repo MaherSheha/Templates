@@ -46,7 +46,7 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ template, onDelete, onEdit 
 
       {/* Edit / Delete Controls (z-40 so always below sticky top bars) */}
       {(onEdit || onDelete) && (
-        <div className="absolute top-2.5 left-2.5 z-40 flex flex-col gap-1 opacity-75 md:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-250 ease-out">
+        <div className="absolute top-2.5 left-2.5 z-40 flex items-center gap-0.5 rounded-full border border-[var(--oneui-divider)] bg-[var(--oneui-elevated)]/95 p-0.5 shadow-md opacity-80 md:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-250 ease-out">
           {onEdit && (
             <button
               onClick={e => {
@@ -54,7 +54,7 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ template, onDelete, onEdit 
                 e.stopPropagation();
                 onEdit();
               }}
-              className="w-7.5 h-7.5 rounded-full flex items-center justify-center bg-[var(--oneui-fill)] text-[var(--oneui-blue)] hover:bg-[var(--oneui-blue-tint)] transition-colors active:scale-90 cursor-pointer"
+              className="w-7.5 h-7.5 rounded-full flex items-center justify-center text-[var(--oneui-blue)] hover:bg-[var(--oneui-blue-tint)] transition-colors active:scale-90 cursor-pointer"
               title="تعديل القالب"
               aria-label="تعديل القالب"
             >
@@ -68,7 +68,7 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ template, onDelete, onEdit 
                 e.stopPropagation();
                 onDelete();
               }}
-              className="w-7.5 h-7.5 rounded-full flex items-center justify-center bg-[var(--oneui-fill)] text-[var(--oneui-red)] hover:bg-[var(--oneui-red-tint)] transition-colors active:scale-90 cursor-pointer"
+              className="w-7.5 h-7.5 rounded-full flex items-center justify-center text-[var(--oneui-red)] hover:bg-[var(--oneui-red-tint)] transition-colors active:scale-90 cursor-pointer"
               title="حذف القالب"
               aria-label="حذف القالب"
             >

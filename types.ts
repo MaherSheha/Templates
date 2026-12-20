@@ -21,6 +21,7 @@ export enum Category {
 }
 
 export type NoteColor = 'default' | 'blue' | 'green' | 'amber' | 'rose';
+export type TextDirection = 'rtl' | 'ltr';
 
 export interface Note {
   id: string;
@@ -28,6 +29,7 @@ export interface Note {
   content: string;
   pinned: boolean;
   color: NoteColor;
+  direction?: TextDirection;
   updatedAt: number;
 }
 
