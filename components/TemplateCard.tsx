@@ -1,15 +1,14 @@
 import React, { useState } from 'react';
-import { Copy, Check, Pencil, Trash2 } from 'lucide-react';
+import { Copy, Check, Pencil } from 'lucide-react';
 import { Template, Language } from '../types';
 
 interface TemplateCardProps {
   template: Template;
   language: Language;
-  onDelete?: () => void;
   onEdit?: () => void;
 }
 
-const TemplateCard: React.FC<TemplateCardProps> = ({ template, onDelete, onEdit }) => {
+const TemplateCard: React.FC<TemplateCardProps> = ({ template, onEdit }) => {
   const [copiedAr, setCopiedAr] = useState(false);
   const [copiedEn, setCopiedEn] = useState(false);
   const [hoveredLang, setHoveredLang] = useState<Language | null>(null);
@@ -45,36 +44,20 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ template, onDelete, onEdit 
       </div>
 
       {/* Edit / Delete Controls (z-40 so always below sticky top bars) */}
-      {(onEdit || onDelete) && (
-        <div className="absolute top-2.5 left-2.5 z-40 flex items-center gap-0.5 rounded-full border border-[var(--oneui-divider)] bg-[var(--oneui-elevated)]/95 p-0.5 shadow-md opacity-80 md:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-250 ease-out">
-          {onEdit && (
-            <button
-              onClick={e => {
-                e.preventDefault();
-                e.stopPropagation();
-                onEdit();
-              }}
-              className="w-7.5 h-7.5 rounded-full flex items-center justify-center text-[var(--oneui-blue)] hover:bg-[var(--oneui-blue-tint)] transition-colors active:scale-90 cursor-pointer"
-              title="تعديل القالب"
-              aria-label="تعديل القالب"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </button>
-          )}
-          {onDelete && (
-            <button
-              onClick={e => {
-                e.preventDefault();
-                e.stopPropagation();
-                onDelete();
-              }}
-              className="w-7.5 h-7.5 rounded-full flex items-center justify-center text-[var(--oneui-red)] hover:bg-[var(--oneui-red-tint)] transition-colors active:scale-90 cursor-pointer"
-              title="حذف القالب"
-              aria-label="حذف القالب"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          )}
+      {onEdit && (
+        <div className="absolute top-2.5 left-2.5 z-40 opacity-80 md:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-250 ease-out">
+          <button
+            onClick={e => {
+              e.preventDefault();
+              e.stopPropagation();
+              onEdit();
+            }}
+            className="w-8 h-8 rounded-full flex items-center justify-center border border-[var(--oneui-divider)] bg-[var(--oneui-elevated)]/95 text-[var(--oneui-blue)] shadow-md hover:bg-[var(--oneui-blue-tint)] transition-colors active:scale-90 cursor-pointer"
+            title="تعديل القالب"
+            aria-label="تعديل القالب"
+          >
+            <Pencil className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 

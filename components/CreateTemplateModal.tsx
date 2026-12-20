@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X, Trash2 } from 'lucide-react';
 import { Language, Category, Template } from '../types';
 
 interface CreateTemplateModalProps {
@@ -9,6 +9,7 @@ interface CreateTemplateModalProps {
   language: Language;
   existingCategories: string[];
   templateToEdit?: Template | null;
+  onDelete?: (template: Template) => void;
 }
 
 const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
@@ -17,6 +18,7 @@ const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
   onSave,
   existingCategories,
   templateToEdit,
+  onDelete,
 }) => {
   const [step, setStep] = useState(1);
   const [isCustomCategory, setIsCustomCategory] = useState(false);
@@ -288,7 +290,17 @@ const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2.5 pt-1">
+          <div className={`grid ${templateToEdit && onDelete ? 'grid-cols-3' : 'grid-cols-2'} gap-2.5 pt-1`}>
+            {templateToEdit && onDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(templateToEdit)}
+                className="h-11.5 rounded-full flex items-center justify-center gap-1.5 font-semibold text-sm text-[var(--oneui-red)] bg-[var(--oneui-red-tint)] hover:brightness-95 transition-colors cursor-pointer"
+              >
+                <Trash2 className="h-4 w-4" />
+                حذف القالب
+              </button>
+            )}
             {step > 1 ? (
               <button
                 type="button"

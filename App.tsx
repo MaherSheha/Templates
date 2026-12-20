@@ -585,8 +585,8 @@ const App: React.FC = () => {
             <button
               onClick={() => setIsThemeSettingsOpen(true)}
               className="h-8.5 md:h-9 w-8.5 md:w-9 flex items-center justify-center rounded-full text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-blue)] hover:bg-[var(--oneui-card)]/70 shrink-0 transition-all active:scale-95 cursor-pointer"
-              title="Appearance settings"
-              aria-label="Appearance settings"
+              title="إعدادات المظهر"
+              aria-label="إعدادات المظهر"
             >
               <Settings2 className="w-[15px] h-[15px]" />
             </button>
@@ -649,11 +649,6 @@ const App: React.FC = () => {
                       key={template.id}
                       template={template}
                       language={language}
-                      onDelete={
-                        customTemplates.some(ct => ct.id === template.id)
-                          ? () => setPendingDeleteId(template.id)
-                          : undefined
-                      }
                       onEdit={
                         customTemplates.some(ct => ct.id === template.id)
                           ? () => openEditModal(template)
@@ -873,6 +868,11 @@ const App: React.FC = () => {
         language={language}
         existingCategories={categories}
         templateToEdit={editingTemplate}
+        onDelete={template => {
+          setPendingDeleteId(template.id);
+          setEditingTemplate(null);
+          setIsCreateModalOpen(false);
+        }}
       />
 
       <PhoneProcessorModal

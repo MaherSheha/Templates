@@ -20,16 +20,16 @@ interface ThemeSettingsModalProps {
 }
 
 const BACKGROUNDS: { id: BackgroundTone; name: string; color: string }[] = [
-  { id: 'white', name: 'White', color: '#ffffff' },
-  { id: 'dark', name: 'Dark mode', color: '#15171c' },
-  { id: 'light-gray', name: 'Light grey', color: '#e9edf2' },
-  { id: 'light-navy', name: 'Light navy', color: '#dce7f6' },
+  { id: 'white', name: 'أبيض', color: '#ffffff' },
+  { id: 'dark', name: 'الوضع الداكن', color: '#15171c' },
+  { id: 'light-gray', name: 'رمادي فاتح', color: '#e9edf2' },
+  { id: 'light-navy', name: 'أزرق كحلي', color: '#12243a' },
 ];
 
 const THEMES: { id: DesignTheme; name: string; description: string }[] = [
-  { id: 'material', name: 'Google Material UI', description: 'Clean surfaces and subtle elevation' },
-  { id: 'ios', name: 'Apple iOS', description: 'Soft panels with a frosted glass feel' },
-  { id: 'oneui', name: 'Samsung One UI', description: 'Spacious layout and rounded controls' },
+  { id: 'material', name: 'جوجل ماتيريال', description: 'أسطح واضحة وحواف مستقيمة وظلال خفيفة' },
+  { id: 'ios', name: 'آبل iOS', description: 'ألواح ناعمة وشفافة بطابع آبل' },
+  { id: 'oneui', name: 'سامسونج One UI', description: 'مساحات واسعة وبطاقات وأزرار مستديرة' },
 ];
 
 const ThemeSettingsModal: React.FC<ThemeSettingsModalProps> = ({
@@ -71,24 +71,24 @@ const ThemeSettingsModal: React.FC<ThemeSettingsModalProps> = ({
               <Palette className="w-5 h-5" />
             </div>
             <h2 id="appearance-title" className="text-xl font-bold text-[var(--oneui-text)]">
-              Appearance
+              المظهر والإعدادات
             </h2>
             <p className="mt-1 text-sm text-[var(--oneui-text-secondary)]">
-              Choose a design style and make its colors your own.
+              اختر نمط التصميم والخلفية والألوان، واحفظ نسخة من بياناتك أو استعدها.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--oneui-fill)] text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)] transition-colors cursor-pointer"
-            aria-label="Close appearance settings"
+            aria-label="إغلاق إعدادات المظهر"
           >
             <X className="w-4 h-4" />
           </button>
         </header>
 
         <fieldset>
-          <legend className="text-sm font-semibold text-[var(--oneui-text)] mb-3">Design theme</legend>
+          <legend className="text-sm font-semibold text-[var(--oneui-text)] mb-3">نمط التصميم</legend>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {THEMES.map(option => {
               const selected = designTheme === option.id;
@@ -99,7 +99,7 @@ const ThemeSettingsModal: React.FC<ThemeSettingsModalProps> = ({
                   aria-pressed={selected}
                   onClick={() => onDesignThemeChange(option.id)}
                   data-selected={selected}
-                  className={`relative text-left rounded-[20px] border p-3.5 transition-all cursor-pointer ${
+                  className={`relative text-right rounded-[20px] border p-3.5 transition-all cursor-pointer ${
                     selected
                       ? 'border-[var(--oneui-blue)] bg-[var(--oneui-blue-tint)] ring-2 ring-[var(--oneui-blue)]/20'
                       : 'border-[var(--oneui-divider)] bg-[var(--oneui-card)] hover:bg-[var(--oneui-card-hover)]'
@@ -127,7 +127,7 @@ const ThemeSettingsModal: React.FC<ThemeSettingsModalProps> = ({
         </fieldset>
 
         <fieldset className="mt-6">
-          <legend className="text-sm font-semibold text-[var(--oneui-text)] mb-3">Website background</legend>
+          <legend className="text-sm font-semibold text-[var(--oneui-text)] mb-3">خلفية الموقع</legend>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {BACKGROUNDS.map(option => {
               const selected = backgroundTone === option.id;
@@ -137,7 +137,7 @@ const ThemeSettingsModal: React.FC<ThemeSettingsModalProps> = ({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => onBackgroundToneChange(option.id)}
-                  className={`flex items-center gap-2 rounded-[16px] border p-2.5 text-left transition-all cursor-pointer ${
+                  className={`flex items-center gap-2 rounded-[16px] border p-2.5 text-right transition-all cursor-pointer ${
                     selected
                       ? 'border-[var(--oneui-blue)] bg-[var(--oneui-blue-tint)] ring-2 ring-[var(--oneui-blue)]/20'
                       : 'border-[var(--oneui-divider)] bg-[var(--oneui-card)] hover:bg-[var(--oneui-card-hover)]'
@@ -154,13 +154,13 @@ const ThemeSettingsModal: React.FC<ThemeSettingsModalProps> = ({
 
         <section className="mt-6">
           <div className="flex items-center justify-between gap-3 mb-3">
-            <h3 className="text-sm font-semibold text-[var(--oneui-text)]">Accent colors</h3>
+            <h3 className="text-sm font-semibold text-[var(--oneui-text)]">ألوان التمييز</h3>
             <button
               type="button"
               onClick={resetColors}
               className="text-xs font-semibold text-[var(--oneui-blue)] hover:underline cursor-pointer"
             >
-              Reset colors
+              إعادة ضبط الألوان
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -170,10 +170,10 @@ const ThemeSettingsModal: React.FC<ThemeSettingsModalProps> = ({
                 value={primaryColor}
                 onChange={event => onPrimaryColorChange(event.target.value)}
                 className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border-0 bg-transparent p-0"
-                aria-label="Primary color"
+                aria-label="اللون الأساسي"
               />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-[var(--oneui-text)]">Primary color</span>
+                <span className="block text-sm font-semibold text-[var(--oneui-text)]">اللون الأساسي</span>
                 <span className="block text-xs uppercase text-[var(--oneui-text-secondary)]">{primaryColor}</span>
               </span>
             </label>
@@ -183,10 +183,10 @@ const ThemeSettingsModal: React.FC<ThemeSettingsModalProps> = ({
                 value={secondaryColor}
                 onChange={event => onSecondaryColorChange(event.target.value)}
                 className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border-0 bg-transparent p-0"
-                aria-label="Secondary color"
+                aria-label="اللون الثانوي"
               />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-[var(--oneui-text)]">Secondary color</span>
+                <span className="block text-sm font-semibold text-[var(--oneui-text)]">اللون الثانوي</span>
                 <span className="block text-xs uppercase text-[var(--oneui-text-secondary)]">{secondaryColor}</span>
               </span>
             </label>
@@ -194,7 +194,7 @@ const ThemeSettingsModal: React.FC<ThemeSettingsModalProps> = ({
         </section>
 
         <section className="mt-6 border-t border-[var(--oneui-divider)] pt-5">
-          <h3 className="text-sm font-semibold text-[var(--oneui-text)] mb-3">Backup and restore</h3>
+          <h3 className="text-sm font-semibold text-[var(--oneui-text)] mb-3">النسخ الاحتياطي والاستعادة</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               type="button"
@@ -202,16 +202,16 @@ const ThemeSettingsModal: React.FC<ThemeSettingsModalProps> = ({
               className="h-11 rounded-full flex items-center justify-center gap-2 bg-[var(--oneui-blue)] text-[var(--oneui-on-blue)] text-sm font-semibold hover:bg-[var(--oneui-blue-hover)] transition-colors cursor-pointer"
             >
               <Download className="h-4 w-4" />
-              Export full backup
+              تصدير نسخة احتياطية كاملة
             </button>
             <label className="h-11 rounded-full flex items-center justify-center gap-2 bg-[var(--oneui-fill)] text-[var(--oneui-text)] text-sm font-semibold hover:bg-[var(--oneui-fill-hover)] transition-colors cursor-pointer">
               <input type="file" accept=".json,application/json" onChange={onImportBackup} className="sr-only" />
               <Upload className="h-4 w-4" />
-              Restore from backup
+              استعادة نسخة احتياطية
             </label>
           </div>
           <p className="mt-2 text-xs text-[var(--oneui-text-secondary)]">
-            Includes custom templates, notes, design theme, background, and accent colors.
+            تشمل القوالب المخصصة والملاحظات ونمط التصميم والخلفية وألوان التمييز.
           </p>
         </section>
 
@@ -220,7 +220,7 @@ const ThemeSettingsModal: React.FC<ThemeSettingsModalProps> = ({
           onClick={onClose}
           className="mt-6 h-11 w-full rounded-full bg-[var(--oneui-blue)] text-[var(--oneui-on-blue)] text-sm font-semibold hover:bg-[var(--oneui-blue-hover)] transition-colors cursor-pointer"
         >
-          Done
+          تم
         </button>
       </section>
     </div>

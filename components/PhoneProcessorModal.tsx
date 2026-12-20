@@ -19,8 +19,25 @@ const PhoneProcessorModal: React.FC<PhoneProcessorModalProps> = ({ isOpen, onClo
     if (isOpen) {
       setTimeout(() => inputRef.current?.focus(), 100);
       processNumber(input);
+    } else {
+      setInput('');
+      setResult1('');
+      setResult2('');
+      setAlerts([]);
+      setCopied1(false);
+      setCopied2(false);
     }
   }, [isOpen, input]);
+
+  const handleClose = () => {
+    setInput('');
+    setResult1('');
+    setResult2('');
+    setAlerts([]);
+    setCopied1(false);
+    setCopied2(false);
+    onClose();
+  };
 
   const convertArabicToEnglish = (numStr: string) => {
     const arabicNums = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -80,7 +97,7 @@ const PhoneProcessorModal: React.FC<PhoneProcessorModalProps> = ({ isOpen, onClo
   return (
     <div
       className="fixed inset-0 z-[200] flex items-end md:items-center justify-center p-2.5 md:p-4 bg-black/45 backdrop-blur-[4px] fade-modal-backdrop"
-      onClick={onClose}
+      onClick={handleClose}
     >
       <div
         className="w-full max-w-lg rounded-[28px] bg-[var(--oneui-elevated)] oneui-dock overflow-hidden fade-modal-panel"
@@ -98,7 +115,7 @@ const PhoneProcessorModal: React.FC<PhoneProcessorModalProps> = ({ isOpen, onClo
             </h2>
           </div>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--oneui-fill)] text-[var(--oneui-text-secondary)] hover:text-[var(--oneui-text)] transition-colors cursor-pointer"
             aria-label="إغلاق"
           >
@@ -183,7 +200,7 @@ const PhoneProcessorModal: React.FC<PhoneProcessorModalProps> = ({ isOpen, onClo
 
           <div className="grid grid-cols-2 gap-2.5 pt-1">
             <button
-              onClick={onClose}
+              onClick={handleClose}
               className="h-11 rounded-full text-sm font-semibold text-[var(--oneui-text)] bg-[var(--oneui-fill)] hover:bg-[var(--oneui-fill-hover)] transition-colors cursor-pointer"
             >
               إغلاق
